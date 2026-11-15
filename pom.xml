@@ -103,10 +103,15 @@
         </dependency>
 
         <!-- CLI -->
-        <dependency>
+        <!--<dependency>
             <groupId>com.beust</groupId>
             <artifactId>jcommander</artifactId>
             <version>${jcommander.version}</version>
+        </dependency>-->
+        <dependency>
+            <groupId>org.jcommander</groupId>
+            <artifactId>jcommander</artifactId>
+            <version>3.0</version>
         </dependency>
 
         <!-- Logging -->

@@ -19,7 +19,6 @@
  */
 package io.github.kgbis.phatjellyfin.importer;
 
-import io.github.kgbis.phatjellyfin.config.JellyfinMetadata;
 import lombok.Builder;
 
 import java.util.Map;

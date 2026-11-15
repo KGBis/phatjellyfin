@@ -29,7 +29,10 @@ import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import org.apache.commons.lang3.StringUtils;
 
+import java.lang.reflect.Field;
 import java.util.List;
+
+import static io.github.kgbis.phatjellyfin.arguments.CliArguments.UPDATE_USAGE;
 
 public class CliUsageFormatter extends UnixStyleUsageFormatter {
 
@@ -117,6 +120,23 @@ public class CliUsageFormatter extends UnixStyleUsageFormatter {
 		if (commander.getMainParameter() != null && commander.getMainParameterDescription() != null) {
 			appendMainParameter(out, indent);
 		}
+	}
+
+	@Override
+	public void appendAllParametersDetails(StringBuilder out, int indentCount, String indent, List<ParameterDescription> sortedParameters) {
+		for (ParameterDescription pd : sortedParameters) {
+			if (pd.getNames().contains("--update")) {
+				try {
+					// Update field via reflection
+					Field descField = ParameterDescription.class.getDeclaredField("description");
+					descField.setAccessible(true);
+					descField.set(pd, UPDATE_USAGE);
+				} catch (ReflectiveOperationException e) {
+					throw new RuntimeException("No se pudo actualizar la descripción de --update", e);
+				}
+			}
+		}
+		super.appendAllParametersDetails(out, indentCount, indent, sortedParameters);
 	}
 
 	@Override
