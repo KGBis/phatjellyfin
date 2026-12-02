@@ -94,6 +94,7 @@ public class ArtistHelper {
 			.findFirst();
 	}
 
+	@SuppressWarnings("java:S2142")
 	private Artist getOrCreateArtist(String name) {
 		String key = Matcher.normalize(name);
 		return artists.computeIfAbsent(key, k -> {
@@ -112,7 +113,7 @@ public class ArtistHelper {
 					return builder.build();
 				}
 			}
-			catch (IOException | InterruptedException e) { // NOSONAR
+			catch (IOException | InterruptedException _) {
 				return builder.build();
 			}
 		});

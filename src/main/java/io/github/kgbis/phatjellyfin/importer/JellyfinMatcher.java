@@ -73,7 +73,7 @@ public class JellyfinMatcher {
 
 	private final MessageManager messageManager;
 
-	private List<String> libraryPaths; // NOSONAR
+	private List<String> libraryPaths;
 
 	@Inject
 	public JellyfinMatcher(ConfigManager configManager, Console console, MessageManager messageManager,
@@ -157,6 +157,7 @@ public class JellyfinMatcher {
 	 * @param scannedFiles List if scanned files
 	 * @return The album with all the matching tracks
 	 */
+	@SuppressWarnings("java:S2142")
 	private AlbumMatchingResult getMatchingAlbumAndTracks(MusicKey musicKey, List<ScannedFile> scannedFiles) {
 		try {
 			// Get the year from any of the album's tracks
@@ -192,7 +193,7 @@ public class JellyfinMatcher {
 			// return either an album to update or an album to discard
 			return getAlbumMatchingResult(musicKey, scannedFiles, tracksToUpdate, jellyfinAlbum, unmatchedTracks);
 		}
-		catch (IOException | InterruptedException e) { // NOSONAR
+		catch (IOException | InterruptedException e) {
 			throw new RuntimeException("Unable to export album: " + musicKey.getAlbum(), e);
 		}
 	}

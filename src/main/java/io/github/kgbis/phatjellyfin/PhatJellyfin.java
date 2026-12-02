@@ -171,6 +171,7 @@ public class PhatJellyfin {
 		configManager.checkCompleteConfiguration();
 	}
 
+	@SuppressWarnings("java:S2142")
 	private void checkJellyfinServer() {
 		try {
 			SystemInfo info = jellyfinClient.getServerPublicInfo();
@@ -179,7 +180,7 @@ public class PhatJellyfin {
 			List<Library> libraries = jellyfinClient.getLibraries();
 			configManager.addServerLibraries(libraries);
 		}
-		catch (IOException | InterruptedException e) { // NOSONAR
+		catch (IOException | InterruptedException e) {
 			abort(ERROR_SERVER_UNREACHABLE.formatted(e.getMessage()));
 		}
 

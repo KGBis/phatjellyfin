@@ -50,10 +50,11 @@ public class Console {
 
 	private final PrintWriter out;
 
+	@SuppressWarnings("java:S106")
 	@Inject
 	public Console() {
 		PrintWriter writer = Platform.isWindows() ? new PrintWriter(new WindowsConsoleWriter(), true)
-				: new PrintWriter(System.out, true); // NOSONAR
+				: new PrintWriter(System.out, true);
 		this(System.in, writer);
 
 	}
