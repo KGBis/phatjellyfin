@@ -19,6 +19,9 @@
  */
 package io.github.kgbis.phatjellyfin;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import io.github.kgbis.phatjellyfin.arguments.CliArguments;
@@ -29,7 +32,8 @@ import io.github.kgbis.phatjellyfin.client.model.SystemInfo;
 import io.github.kgbis.phatjellyfin.config.ConfigException;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
 import io.github.kgbis.phatjellyfin.importer.Importer;
-import io.github.kgbis.phatjellyfin.importer.OperationResult;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.OperationResult;
 import io.github.kgbis.phatjellyfin.ioc.PhatJellyfinModule;
 import io.github.kgbis.phatjellyfin.log.LogbackConfiguration;
 import io.github.kgbis.phatjellyfin.output.Console;
@@ -38,12 +42,17 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.StopWatch;
+import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_INVALIDFORMAT_CONFIG;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_READ_CONFIG;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_SERVER_UNREACHABLE;
+import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_UNKNOWNPROPERTY_CONFIG;
 
 @Singleton
 @Slf4j
@@ -95,11 +104,13 @@ public class PhatJellyfin {
 		configManager.storeArguments(cliArguments);
 	}
 
+	@SuppressWarnings("java:S2142")
 	private void start() {
 		// print logo on console
 		console.println(messageManager.logo());
 
 		try {
+			checkCompleteConfiguration();
 			checkRootFolders();
 			showConfig();
 			checkJellyfinServer();
@@ -109,16 +120,42 @@ public class PhatJellyfin {
 			log.error(e.getMessage());
 			abort(e.getMessage());
 		}
-		catch (IOException | InterruptedException e) { // NOSONAR
+		catch (IOException | InterruptedException e) {
 			log.error(e.getMessage());
-			abort(ERROR_READ_CONFIG.formatted(configManager.getConfigFile()));
+			String msg = getErrorMsg(e, configManager.getConfigFile().toString());
+			abort(msg);
 		}
 		catch (ConfigException e) {
 			log.warn(e.getMessage());
-			showConfigAndExit();
+			showConfigAndExit(e);
 		}
 
 		console.println(stopWatch);
+	}
+
+	private @NonNull String getErrorMsg(Exception e, String file) {
+		return switch (e) {
+			case InvalidFormatException ife -> {
+				Object value = ife.getValue();
+				List<JsonMappingException.Reference> path = ife.getPath();
+				String fieldName = path.isEmpty() ? "" : path.getLast().getFieldName();
+				Class<?> targetType = ife.getTargetType();
+				String target = "";
+				if (targetType.isAssignableFrom(JellyfinMetadata.class)) {
+					target = Arrays.stream(JellyfinMetadata.values()).map(Enum::name).collect(Collectors.joining(", "));
+				}
+				yield ERROR_INVALIDFORMAT_CONFIG.formatted(file, fieldName, value, target);
+			}
+			case UnrecognizedPropertyException upe -> {
+				String propertyName = upe.getPropertyName();
+				String known = upe.getKnownPropertyIds()
+					.stream()
+					.map(Object::toString)
+					.collect(Collectors.joining(", "));
+				yield ERROR_UNKNOWNPROPERTY_CONFIG.formatted(file, propertyName, known);
+			}
+			default -> ERROR_READ_CONFIG.formatted(file);
+		};
 	}
 
 	/**
@@ -130,9 +167,13 @@ public class PhatJellyfin {
 		System.exit(-1);
 	}
 
+	private void checkCompleteConfiguration() throws IOException {
+		configManager.checkCompleteConfiguration();
+	}
+
 	private void checkJellyfinServer() {
 		try {
-			SystemInfo info = jellyfinClient.getServerBasicInfo();
+			SystemInfo info = jellyfinClient.getServerPublicInfo();
 			console.println(messageManager.serverInfoMsg(info.serverName(), info.version(), info.localAddress()));
 
 			List<Library> libraries = jellyfinClient.getLibraries();
@@ -158,8 +199,10 @@ public class PhatJellyfin {
 		console.print(messageManager.configMsg());
 	}
 
-	private void showConfigAndExit() {
-		console.printAndStopWatch(messageManager.noConfigMsg(configManager.getConfigFile().toString()), stopWatch);
+	private void showConfigAndExit(ConfigException e) {
+		String file = configManager.getConfigFile().toString();
+		String msg = messageManager.configError(e.getMessage(), file);
+		console.printAndStopWatch(msg, stopWatch);
 		System.exit(0);
 	}
 

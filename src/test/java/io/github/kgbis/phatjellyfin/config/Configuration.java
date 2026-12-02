@@ -19,7 +19,7 @@
  */
 package io.github.kgbis.phatjellyfin.config;
 
-import io.github.kgbis.phatjellyfin.importer.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
 
 import java.util.Map;
 import java.util.UUID;
@@ -31,10 +31,10 @@ public class Configuration {
 
         // @formatter:off
         Map<JellyfinMetadata, String> metadata = Map.of(
-                JellyfinMetadata.TITLE,        "TITLE_TAG",
-                JellyfinMetadata.ARTIST,       "ARTIST_TAG",
-                JellyfinMetadata.ALBUM,        "ALBUM_TAG",
-                JellyfinMetadata.ALBUM_ARTIST, "ALBUMARTIST_TAG");
+                JellyfinMetadata.TITLE,        "TITLE",
+                JellyfinMetadata.ARTIST,       "ARTIST",
+                JellyfinMetadata.ALBUM,        "ALBUM",
+                JellyfinMetadata.ALBUMARTIST, "ALBUMARTIST");
         // @formatter:on
         return new Config(serverData, metadata, false);
     }

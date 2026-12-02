@@ -25,6 +25,10 @@ import io.github.kgbis.phatjellyfin.client.model.Artist;
 import io.github.kgbis.phatjellyfin.client.model.Items;
 import io.github.kgbis.phatjellyfin.config.Config;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
+import io.github.kgbis.phatjellyfin.importer.model.AlbumToUpdate;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.MusicKey;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import org.junit.jupiter.api.Test;
@@ -164,7 +168,7 @@ class JellyfinMatcherTest {
 					.track(2)
 					.year(1980)
 					.genres(Set.of("Rock", "Hard Rock"))
-					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUM_ARTIST, artist,
+					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUMARTIST, artist,
 							JellyfinMetadata.ARTIST, artist, JellyfinMetadata.TITLE, "¿Dónde está la salvación?"))
 					.build(),
 				ScannedFile.builder()
@@ -172,7 +176,7 @@ class JellyfinMatcherTest {
 					.track(6)
 					.year(1980)
 					.genres(Set.of("Rock"))
-					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUM_ARTIST, artist,
+					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUMARTIST, artist,
 							JellyfinMetadata.ARTIST, artist, JellyfinMetadata.TITLE, "Sí señor, sí señor"))
 					.build());
 
@@ -189,7 +193,7 @@ class JellyfinMatcherTest {
 					.track(1)
 					.year(1985)
 					.genres(Set.of("Rock"))
-					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUM_ARTIST, artist,
+					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUMARTIST, artist,
 							JellyfinMetadata.ARTIST, artist, JellyfinMetadata.TITLE, "Agradecido"))
 					.build(),
 				ScannedFile.builder()
@@ -197,7 +201,7 @@ class JellyfinMatcherTest {
 					.track(2)
 					.year(1985)
 					.genres(Set.of("Rock"))
-					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUM_ARTIST, artist,
+					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUMARTIST, artist,
 							JellyfinMetadata.ARTIST, artist, JellyfinMetadata.TITLE, "Corazón"))
 					.build());
 
@@ -214,7 +218,7 @@ class JellyfinMatcherTest {
 			.track(2)
 			.year(2008)
 			.genres(Set.of("Rock"))
-			.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUM_ARTIST, albumArtist,
+			.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUMARTIST, albumArtist,
 					JellyfinMetadata.ARTIST, "The Rolling Stones", JellyfinMetadata.TITLE,
 					"You can't always get what you want"))
 			.build(),
@@ -224,7 +228,7 @@ class JellyfinMatcherTest {
 					.track(4)
 					.year(2008)
 					.genres(Set.of("Psychedelic Rock"))
-					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUM_ARTIST, albumArtist,
+					.metadata(Map.of(JellyfinMetadata.ALBUM, album, JellyfinMetadata.ALBUMARTIST, albumArtist,
 							JellyfinMetadata.ARTIST, "The Doors\0Paul Oakenfold", JellyfinMetadata.TITLE, "L.A. Woman"))
 					.build());
 
@@ -243,7 +247,7 @@ class JellyfinMatcherTest {
 						).track(1).year(2008).genres(Set.of("Rock"))
 						.metadata(Map.of(
 								JellyfinMetadata.ALBUM, album,
-								JellyfinMetadata.ALBUM_ARTIST, albumArtist,
+								JellyfinMetadata.ALBUMARTIST, albumArtist,
 								JellyfinMetadata.ARTIST, "The Rolling Stones",
 								JellyfinMetadata.TITLE, "You can't always get what you want")
 						).build(),
@@ -252,7 +256,7 @@ class JellyfinMatcherTest {
 							"/Soundtracks/2008 - Temptation (Music From The Showtime Series Californication)/04 - L.A. Woman.mp3"))
 					.track(4).year(2008).genres(Set.of("Psychedelic Rock")).metadata(Map.of(
 							JellyfinMetadata.ALBUM, album,
-								JellyfinMetadata.ALBUM_ARTIST, albumArtist,
+								JellyfinMetadata.ALBUMARTIST, albumArtist,
 								JellyfinMetadata.ARTIST, "The Doors\0Paul Oakenfold",
 								JellyfinMetadata.TITLE, "L.A. Woman")
 						).build());

@@ -20,6 +20,7 @@
 package io.github.kgbis.phatjellyfin.importer;
 
 import io.github.kgbis.phatjellyfin.client.model.Item;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
 
 import java.text.Normalizer;
 import java.util.Locale;

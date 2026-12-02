@@ -22,6 +22,11 @@ package io.github.kgbis.phatjellyfin.importer;
 import io.github.kgbis.phatjellyfin.config.Config;
 import io.github.kgbis.phatjellyfin.config.ConfigException;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.MusicKey;
+import io.github.kgbis.phatjellyfin.importer.model.OperationResult;
+import io.github.kgbis.phatjellyfin.importer.model.ScanResult;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import jakarta.inject.Inject;
@@ -80,7 +85,7 @@ public class MusicScanner {
 	public OperationResult<ScanResult> scan() throws IOException, ConfigException {
 		log.debug("Using config directory: {}", configManager.getConfigFile());
 		Config config = configManager.current();
-		musicFileReader.setConfiguredMetadata(config.getMetadata());
+		musicFileReader.setConfiguration(config);
 		log.info("Starting music scanner with config: {}", config);
 
 		// get the scanning result
@@ -130,7 +135,7 @@ public class MusicScanner {
 		// jAudioTagger supported extensions
 		Set<String> supportedExtensions = getSupportedExtensions();
 
-		console.print(messageManager.startScanMsg(config.getRootFolders(), config.isRecursive()));
+		console.print(messageManager.startScanMsg(config.getRootFolders(), config.isRecursive(), config.isUpdate()));
 
 		// to finetune the scanning message
 		AtomicReference<String> oldStrPath = new AtomicReference<>("");
@@ -210,7 +215,7 @@ public class MusicScanner {
 		return scannedFiles.stream()
 			.collect(
 					Collectors.groupingBy(
-							sf -> new MusicKey(artistHelper.toArtists(sf.metadata().get(JellyfinMetadata.ALBUM_ARTIST)),
+							sf -> new MusicKey(artistHelper.toArtists(sf.metadata().get(JellyfinMetadata.ALBUMARTIST)),
 									sf.metadata().get(JellyfinMetadata.ALBUM)),
 							LinkedHashMap::new, Collectors.toList()));
 	}
@@ -224,7 +229,7 @@ public class MusicScanner {
 					result.skippedFiles().size(), result.errorFiles().size());
 
 			String s = messageManager.scanSuccessMsg(result.scannedFiles().size(), result.skippedFiles().size(),
-					result.errorFiles().size());
+					result.errorFiles().size(), config.isUpdate());
 			console.println(s);
 
 			if (result.scannedFiles().isEmpty()) {

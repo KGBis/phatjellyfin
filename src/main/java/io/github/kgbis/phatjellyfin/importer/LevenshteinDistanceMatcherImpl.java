@@ -21,6 +21,8 @@ package io.github.kgbis.phatjellyfin.importer;
 
 import io.github.kgbis.phatjellyfin.client.model.Artist;
 import io.github.kgbis.phatjellyfin.client.model.Item;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.apache.commons.lang3.StringUtils;
@@ -95,7 +97,7 @@ public class LevenshteinDistanceMatcherImpl implements Matcher {
 	 * @return true if matches or false if not
 	 */
 	private boolean artistMatches(Item item, ScannedFile scannedFile, double threshold) {
-		List<String> scannedAlbumArtists = getArtistList(scannedFile.metadata().get(JellyfinMetadata.ALBUM_ARTIST));
+		List<String> scannedAlbumArtists = getArtistList(scannedFile.metadata().get(JellyfinMetadata.ALBUMARTIST));
 		List<String> scannedArtists = getArtistList(scannedFile.metadata().get(JellyfinMetadata.ARTIST));
 
 		// Main list: albumArtists, Secondary list: artistItems, field AlbumArtist

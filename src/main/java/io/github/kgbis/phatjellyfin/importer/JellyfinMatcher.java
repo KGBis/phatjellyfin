@@ -23,6 +23,14 @@ import io.github.kgbis.phatjellyfin.client.JellyfinClient;
 import io.github.kgbis.phatjellyfin.client.model.Artist;
 import io.github.kgbis.phatjellyfin.client.model.Item;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
+import io.github.kgbis.phatjellyfin.importer.model.AlbumMatchingResult;
+import io.github.kgbis.phatjellyfin.importer.model.AlbumToUpdate;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.MusicKey;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
+import io.github.kgbis.phatjellyfin.importer.model.TrackMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.TrackToUpdate;
+import io.github.kgbis.phatjellyfin.importer.model.UnmatchedAlbumToDiscard;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import jakarta.inject.Inject;
@@ -305,7 +313,7 @@ public class JellyfinMatcher {
 				.forEach(/* artistHelper::addArtist */
 						artist -> {
 							artistHelper.addArtist(artist);
-							log.warn("findJellyfinAlbum() add artist '{}'", artist);
+							log.debug("findJellyfinAlbum() add artist '{}'", artist);
 						});
 			return album;
 		}

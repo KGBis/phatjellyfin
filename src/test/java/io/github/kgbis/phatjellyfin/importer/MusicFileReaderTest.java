@@ -20,6 +20,8 @@
 package io.github.kgbis.phatjellyfin.importer;
 
 import ch.qos.logback.classic.Level;
+import io.github.kgbis.phatjellyfin.config.Config;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,11 +51,12 @@ class MusicFileReaderTest {
 	@BeforeEach
 	void setUp() {
 		Map<JellyfinMetadata, String> metadata = Map.of(JellyfinMetadata.ALBUM, "JF_ALBUM",
-				JellyfinMetadata.ALBUM_ARTIST, "JF_ALBUMARTIST", JellyfinMetadata.ARTIST, "JF_ARTIST",
+				JellyfinMetadata.ALBUMARTIST, "JF_ALBUMARTIST", JellyfinMetadata.ARTIST, "JF_ARTIST",
 				JellyfinMetadata.TITLE, "JF_TITLE");
+		Config config = Config.builder().metadata(metadata).build();
 
 		underTest = new MusicFileReader();
-		underTest.setConfiguredMetadata(metadata);
+		underTest.setConfiguration(config);
 	}
 
 	@ParameterizedTest

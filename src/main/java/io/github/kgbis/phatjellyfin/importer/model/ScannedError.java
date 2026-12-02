@@ -17,37 +17,9 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
-import lombok.Getter;
+import java.nio.file.Path;
 
-/**
- * Jellyfin
- */
-@Getter
-public enum Mp3Metadata {
-
-	// Configurable tag destination
-	// @formatter:off
-	TITLE("Title", true),
-	ALBUM("Album", true),
-	ARTIST("Artist", true),
-	ALBUM_ARTIST("Album Artist", true),
-	// @formatter:on
-
-	// fixed tag destination (only for --update)
-	COMMENT("Comment", false),
-	GENRE("Genre", false),
-	TRACK("Track number", false),
-	YEAR("Year", false);
-
-	private final String displayName;
-
-	private final boolean configurable;
-
-	Mp3Metadata(String displayName, boolean configurable) {
-		this.displayName = displayName;
-		this.configurable = configurable;
-	}
-
+public record ScannedError(Path path, String errorMsg, Exception exception) {
 }

@@ -17,17 +17,9 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import java.util.List;
 
-@AllArgsConstructor
-@Data
-public class OperationResult<T> {
-
-    private boolean success;
-    private T result;
-    private String errorCause;
-
+public record ScanResult(List<ScannedFile> scannedFiles, List<ScannedFile> skippedFiles,List<ScannedError> errorFiles) {
 }

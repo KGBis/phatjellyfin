@@ -53,6 +53,7 @@ public class JsonBodyHandler {
 		};
 	}
 
+	@SuppressWarnings("unused")
 	public static <T> HttpResponse.BodyHandler<T> ofJson(TypeReference<T> targetType) {
 		return responseInfo -> {
 			logStatus(responseInfo.statusCode());

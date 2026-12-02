@@ -20,8 +20,7 @@
 package io.github.kgbis.phatjellyfin.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import io.github.kgbis.phatjellyfin.importer.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -33,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
 @Builder(toBuilder = true)
 @AllArgsConstructor
 @NoArgsConstructor
@@ -49,6 +47,9 @@ public class Config {
 
 	@JsonIgnore
 	private boolean apply;
+
+	@JsonIgnore
+	private boolean update;
 
 	private JellyfinServerData serverData;
 
