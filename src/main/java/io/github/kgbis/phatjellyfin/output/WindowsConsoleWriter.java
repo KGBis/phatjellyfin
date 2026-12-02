@@ -36,6 +36,7 @@ public class WindowsConsoleWriter extends Writer {
 		tryActivatingAnsiSupport();
 	}
 
+	@SuppressWarnings("java:S106")
 	@Override
 	public void write(char @NonNull [] cbuf, int off, int len) {
 		if (len == 0)
@@ -53,7 +54,7 @@ public class WindowsConsoleWriter extends Writer {
 
 		// fallback to System.out
 		if (!success) {
-			System.out.print(new String(bufferToWrite)); // NOSONAR
+			System.out.print(new String(bufferToWrite));
 		}
 	}
 
