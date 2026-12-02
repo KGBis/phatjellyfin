@@ -25,6 +25,7 @@ import io.github.kgbis.phatjellyfin.config.ConfigManager;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.SneakyThrows;
+import org.apache.commons.lang3.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Collection;
@@ -43,9 +44,13 @@ public class MessageManager {
 
 	public static final String APPLY_CHANGES = "Apply changes to Jellyfin? [Y/n]: ";
 
+	public static final String ERROR_INVALIDFORMAT_CONFIG = "Invalid configuration file: %s\nSection: '%s', Invalid key: '%s'\nValid value(s): %s";
+
 	public static final String ERROR_READ_CONFIG = "Unable to read configuration file: %s";
 
 	public static final String ERROR_SERVER_UNREACHABLE = "Unable to reach Jellyfin server: %s";
+
+	public static final String ERROR_UNKNOWNPROPERTY_CONFIG = "Invalid configuration file: %s\nInvalid key: '%s', Valid value(s): %s";
 
 	public static final String FAILED_ITEM = "%s, reason: %s";
 
@@ -75,6 +80,15 @@ public class MessageManager {
 			""";
 
 	public static final String UPDATING_TRACKS = "♻️ Updating Jellyfin metadata...";
+	static final String CONFIG_ERROR_MESSAGE = """
+			❗ %s
+
+			%s
+			👉 Please review and edit the configuration file before running PhatJellyfin again.
+			   Configuration file: %s
+
+			PhatJellyfin will now exit.
+			""";
 
 	// Configuration summary template. Uses Config and METADATA_MAPPING_TEMPLATE
 	static final String CONFIG_MESSAGE = """
@@ -102,17 +116,6 @@ public class MessageManager {
 	// Metadata configuration line template
 	static final String METADATA_MAPPING_TEMPLATE = "Using \"%s\" for Jellyfin '%s'";
 
-	// No configuration template. Uses CONFIG_MESSAGE and
-	static final String NO_CONFIG_MESSAGE = """
-			❗ No configuration file was found. A default configuration has been created:
-
-			%s
-			👉 Please review and edit the configuration file before running PhatJellyfin again.
-			   Configuration file: %s
-
-			PhatJellyfin will now exit.
-			""";
-
 	// Server info
 	static final String SERVER_INFO_MESSAGE = """
 			✅ Jellyfin server found:
@@ -126,7 +129,7 @@ public class MessageManager {
 
 			    📊 Scan summary:
 			       To update: %s file%s
-			       Skipped: %s file%s (no custom tags)
+			       Skipped: %s file%s %s
 			       Failed to read: %s file%s
 			""";
 
@@ -143,7 +146,7 @@ public class MessageManager {
 	private static final String SCAN_FOLDERS = """
 			📁 Folders to scan:
 			%s
-			🔍 Starting %smusic scan...
+			🔍 Starting %smusic scan%s...
 			""";
 
 	private final ConfigManager configManager;
@@ -176,7 +179,8 @@ public class MessageManager {
 		config.getMetadata()
 			.entrySet()
 			.stream()
-			.map(entry -> METADATA_MAPPING_TEMPLATE.formatted(entry.getValue(), entry.getKey().getDisplayName()))
+			.map(entry -> METADATA_MAPPING_TEMPLATE.formatted(
+					StringUtils.isBlank(entry.getValue()) ? "" : entry.getValue(), entry.getKey().getDisplayName()))
 			.sorted()
 			.forEach(s -> stringBuilder.append(s).append("\n").append(spaces(7)));
 		String metadata = stringBuilder.toString();
@@ -187,26 +191,26 @@ public class MessageManager {
 		return CONFIG_MESSAGE.formatted(config.getServerData().url(), apiKey, metadata);
 	}
 
-	public String noConfigMsg(String configFilePath) {
-		return NO_CONFIG_MESSAGE.formatted(configMsg(), configFilePath);
+	public String configError(String error, String configFilePath) {
+		return CONFIG_ERROR_MESSAGE.formatted(error, configMsg(), configFilePath);
 	}
 
 	public String serverInfoMsg(String name, String version, String address) {
 		return SERVER_INFO_MESSAGE.formatted(name, version, address);
 	}
 
-	public String startScanMsg(Collection<Path> rootFolders, boolean recursive) {
+	public String startScanMsg(Collection<Path> rootFolders, boolean recursive, boolean update) {
 		StringBuilder s = new StringBuilder();
 		for (Path rootFolder : rootFolders) {
 			s.append(spaces(4)).append("\uD83D\uDCC2 ").append(rootFolder.toString()).append("\n");
 		}
 		String folders = s.toString();
-		return SCAN_FOLDERS.formatted(folders, recursive ? "recursive " : "");
+		return SCAN_FOLDERS.formatted(folders, recursive ? "recursive " : "", update ? " for update" : "");
 	}
 
-	public String scanSuccessMsg(int scanned, int skipped, int error) {
-		return SCAN_SUCCESS_SUMMARY.formatted(scanned, sOrBlank(scanned), skipped, sOrBlank(skipped), error,
-				sOrBlank(error));
+	public String scanSuccessMsg(int scanned, int skipped, int error, boolean isUpdate) {
+		return SCAN_SUCCESS_SUMMARY.formatted(scanned, sOrBlank(scanned), skipped, sOrBlank(skipped),
+				isUpdate ? "" : "(no custom tags)", error, sOrBlank(error));
 	}
 
 	public String matchingResultMsg(int tracksMatching, int albumsMatching, int tracksNotMatching,

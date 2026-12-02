@@ -19,35 +19,29 @@
  */
 package io.github.kgbis.phatjellyfin.importer;
 
-import io.github.kgbis.phatjellyfin.client.model.Artist;
-import lombok.Builder;
-import lombok.Data;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import org.jaudiotagger.tag.Tag;
 
-import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
-@Data
-@Builder
-public class TrackToUpdate {
+/**
+ * This class uses parent TXXX tag extraction and missing tag filling except if file
+ * didn't bring any which means that file doesn't have non-standard tags
+ */
+public class MetadataExtractorCustomTags extends MetadataExtractor {
 
-	private final String jellyfinId;
+	protected MetadataExtractorCustomTags(Map<JellyfinMetadata, String> metadata) {
+		super(metadata);
+	}
 
-	private final Integer disc;
+	@Override
+	void fillMissingData(Tag tag, Map<JellyfinMetadata, String> scannedMetadata) {
+		// Not a single TXXX field extracted
+		if (scannedMetadata.isEmpty()) {
+			return;
+		}
 
-	private final int number;
-
-	private final String title;
-
-	private final String album;
-
-	private final List<Artist> albumArtists;
-
-	private final List<Artist> trackArtists;
-
-	private final Integer year;
-
-	private final Set<String> genres;
-
-	private final List<String> tags;
+		super.fillMissingData(tag, scannedMetadata);
+	}
 
 }

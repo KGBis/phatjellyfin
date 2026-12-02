@@ -21,6 +21,8 @@ package io.github.kgbis.phatjellyfin.importer;
 
 import io.github.kgbis.phatjellyfin.client.model.Artist;
 import io.github.kgbis.phatjellyfin.client.model.Item;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -68,8 +70,8 @@ class LevenshteinDistanceMatcherImplTest {
 				List.of(jellyfinArtist), List.of(jellyfinArtist), 2026, genres, tags, providerIds, "any/path");
 
 		Map<JellyfinMetadata, String> metadata = Map.of(JellyfinMetadata.ALBUM, "Whatever Album",
-				JellyfinMetadata.ALBUM_ARTIST, "An Artist", JellyfinMetadata.ARTIST, "An Artist",
-				JellyfinMetadata.TITLE, "Track title");
+				JellyfinMetadata.ALBUMARTIST, "An Artist", JellyfinMetadata.ARTIST, "An Artist", JellyfinMetadata.TITLE,
+				"Track title");
 		ScannedFile scannedFile = new ScannedFile("any/path", 10, 1, 2026, genres, metadata);
 
 		boolean match = underTest.fallbackMatch(item, scannedFile);
@@ -83,7 +85,7 @@ class LevenshteinDistanceMatcherImplTest {
 				providerIds, "any/path");
 
 		Map<JellyfinMetadata, String> metadata = Map.of(JellyfinMetadata.ALBUM, jellyfinAlbum,
-				JellyfinMetadata.ALBUM_ARTIST, jellyfinArtist.getName(), JellyfinMetadata.ARTIST,
+				JellyfinMetadata.ALBUMARTIST, jellyfinArtist.getName(), JellyfinMetadata.ARTIST,
 				jellyfinArtist.getName(), JellyfinMetadata.TITLE, "Track title");
 		ScannedFile scannedFile = new ScannedFile("any/path", 10, 1, 2026, genres, metadata);
 
@@ -115,7 +117,7 @@ class LevenshteinDistanceMatcherImplTest {
 				// @formatter:off
 				Map<JellyfinMetadata, String> metadata = Map.of(
 						JellyfinMetadata.ALBUM, entry.getValue(),
-						JellyfinMetadata.ALBUM_ARTIST, jellyfinArtist.getName(),
+						JellyfinMetadata.ALBUMARTIST, jellyfinArtist.getName(),
 						JellyfinMetadata.ARTIST, jellyfinArtist.getName(),
 						JellyfinMetadata.TITLE, "Track title");
 				// @formatter:on
@@ -147,7 +149,7 @@ class LevenshteinDistanceMatcherImplTest {
 				// @formatter:off
 				Map<JellyfinMetadata, String> metadata = Map.of(
 						JellyfinMetadata.ALBUM, entry.getValue(),
-						JellyfinMetadata.ALBUM_ARTIST, jellyfinArtist.getName(),
+						JellyfinMetadata.ALBUMARTIST, jellyfinArtist.getName(),
 						JellyfinMetadata.ARTIST, jellyfinArtist.getName(),
 						JellyfinMetadata.TITLE, "Track title");
 				// @formatter:on
@@ -188,7 +190,7 @@ class LevenshteinDistanceMatcherImplTest {
 
 				// @formatter:off
 				metadata = Map.of(JellyfinMetadata.ALBUM, jellyfinAlbum,
-						JellyfinMetadata.ALBUM_ARTIST, entry.getValue(),
+						JellyfinMetadata.ALBUMARTIST, entry.getValue(),
 						JellyfinMetadata.ARTIST, entry.getValue(),
 						JellyfinMetadata.TITLE, "Track title");
 				// @formatter:on
@@ -234,7 +236,7 @@ class LevenshteinDistanceMatcherImplTest {
 
 				// @formatter:off
 				metadata = Map.of(JellyfinMetadata.ALBUM, jellyfinAlbum,
-						JellyfinMetadata.ALBUM_ARTIST, entry.getValue(),
+						JellyfinMetadata.ALBUMARTIST, entry.getValue(),
 						JellyfinMetadata.ARTIST, entry.getValue(),
 						JellyfinMetadata.TITLE, "Track title");
 				// @formatter:on
@@ -278,7 +280,7 @@ class LevenshteinDistanceMatcherImplTest {
 
 				// @formatter:off
 				metadata = Map.of(JellyfinMetadata.ALBUM, jellyfinAlbum,
-						JellyfinMetadata.ALBUM_ARTIST, entry.getValue(),
+						JellyfinMetadata.ALBUMARTIST, entry.getValue(),
 						JellyfinMetadata.ARTIST, entry.getValue(),
 						JellyfinMetadata.TITLE, "Track title");
 				// @formatter:on
@@ -304,7 +306,7 @@ class LevenshteinDistanceMatcherImplTest {
 					providerIds, "any/path");
 
 			Map<JellyfinMetadata, String> metadata = Map.of(JellyfinMetadata.ALBUM, jellyfinAlbum,
-					JellyfinMetadata.ALBUM_ARTIST, artistName, JellyfinMetadata.ARTIST, artistName,
+					JellyfinMetadata.ALBUMARTIST, artistName, JellyfinMetadata.ARTIST, artistName,
 					JellyfinMetadata.TITLE, "Track title");
 			ScannedFile scannedFile = new ScannedFile("any/path", 10, 1, 2026, genres, metadata);
 

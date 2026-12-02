@@ -17,31 +17,9 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
-import io.github.kgbis.phatjellyfin.client.model.Artist;
-import lombok.Builder;
-import lombok.Data;
+import java.nio.file.Path;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
-@Data
-@Builder
-public class AlbumToUpdate implements AlbumMatchingResult {
-
-	private final List<Artist> albumArtists;
-	private final String jellyfinId;
-	private final Integer productionYear;
-	private final String title;
-	private final List<TrackToUpdate> tracks;
-	private List<ScannedFile> unmatchedTracks;
-
-	private Set<String> genres;
-
-	private List<String> tags;
-
-	private Map<String, String> providerIds;
-
+public record ScannedError(Path path, String errorMsg, Exception exception) {
 }

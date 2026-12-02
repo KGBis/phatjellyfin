@@ -21,6 +21,11 @@ package io.github.kgbis.phatjellyfin.importer;
 
 import io.github.kgbis.phatjellyfin.client.model.UpdateItem;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
+import io.github.kgbis.phatjellyfin.importer.model.AlbumToUpdate;
+import io.github.kgbis.phatjellyfin.importer.model.MusicKey;
+import io.github.kgbis.phatjellyfin.importer.model.OperationResult;
+import io.github.kgbis.phatjellyfin.importer.model.ScanResult;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import jakarta.inject.Inject;

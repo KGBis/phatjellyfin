@@ -22,22 +22,23 @@ package io.github.kgbis.phatjellyfin.ioc;
 import com.google.inject.AbstractModule;
 import io.github.kgbis.phatjellyfin.config.ConfigStorage;
 import io.github.kgbis.phatjellyfin.config.ConfigStorageImpl;
-import io.github.kgbis.phatjellyfin.importer.Matcher;
 import io.github.kgbis.phatjellyfin.importer.LevenshteinDistanceMatcherImpl;
+import io.github.kgbis.phatjellyfin.importer.Matcher;
 import jakarta.inject.Singleton;
 
 public class PhatJellyfinModule extends AbstractModule {
 
-    /**
-     * {@inheritDoc}
-     * <p>
-     * Only Factories, eager singletons and default interface implementations are
-     * configured here. The rest of {@link Singleton} annotated classes are not set here
-     * for clarity. Guice scans all them all automatically.
-     */
-    @Override
-    protected void configure() {
-        bind(ConfigStorage.class).to(ConfigStorageImpl.class).in(Singleton.class);
-        bind(Matcher.class).to(LevenshteinDistanceMatcherImpl.class).in(Singleton.class);
-    }
+	/**
+	 * {@inheritDoc}
+	 * <p>
+	 * Only Factories, eager singletons and default interface implementations are
+	 * configured here. The rest of {@link Singleton} annotated classes are not set here
+	 * for clarity. Guice scans all them all automatically.
+	 */
+	@Override
+	protected void configure() {
+		bind(ConfigStorage.class).to(ConfigStorageImpl.class).in(Singleton.class);
+		bind(Matcher.class).to(LevenshteinDistanceMatcherImpl.class).in(Singleton.class);
+	}
+
 }

@@ -25,29 +25,31 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 public class UriQueryBuilder {
-    private final StringBuilder url;
-    private boolean hasParams = false;
 
-    public UriQueryBuilder(String baseUrl) {
-        this.url = new StringBuilder(baseUrl);
-    }
+	private final StringBuilder url;
 
-    /**
-     * Adds a query param to the URL
-     * @param name Query param name
-     * @param value Query param value
-     */
-    public void queryParam(String name, String value) {
-        Objects.requireNonNull(name, "Query parameter name cannot be null");
-        Objects.requireNonNull(value, "Query parameter value cannot be null");
+	private boolean hasParams = false;
 
-        url.append(hasParams ? "&" : "?");
-        hasParams = true;
-        url.append(name).append("=").append(URLEncoder.encode(value, StandardCharsets.UTF_8));
-    }
+	public UriQueryBuilder(String baseUrl) {
+		this.url = new StringBuilder(baseUrl);
+	}
 
-    public URI build() {
-        return URI.create(url.toString());
-    }
+	/**
+	 * Adds a query param to the URL
+	 * @param name Query param name
+	 * @param value Query param value
+	 */
+	public void queryParam(String name, String value) {
+		Objects.requireNonNull(name, "Query parameter name cannot be null");
+		Objects.requireNonNull(value, "Query parameter value cannot be null");
+
+		url.append(hasParams ? "&" : "?");
+		hasParams = true;
+		url.append(name).append("=").append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+	}
+
+	public URI build() {
+		return URI.create(url.toString());
+	}
+
 }
-

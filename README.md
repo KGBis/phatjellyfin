@@ -100,9 +100,12 @@ phatjellyfin [options] <folders>
 | Option                          | Description                                                                                     |
 |---------------------------------|-------------------------------------------------------------------------------------------------|
 | `-a`, `--apply`                 | Apply changes to Jellyfin without asking for confirmation.                                      |
-| `-l`, `--logLevel`              | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
+| `-l`, `--log-level`              | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
 | `-r`, `--recursive`             | Scan source folders recursively, including their subfolders.                                    |
+ | `-u`, `--update-all`           | Update all files in source folders, no matter if custom tags are present or not. If not present, standard tags<sup>[1]</sup> are updated                                                                                               |
 | `-h`, `--help`                  | Display the command-line help.                                                                  |
+
+<sup>[1]</sup> Standard tags are `ALBUM`, `ALBUMARTIST`, `ARTIST` and `TITLE` 
 
 #### Examples
 

@@ -22,13 +22,15 @@ package io.github.kgbis.phatjellyfin.config;
 import io.github.kgbis.phatjellyfin.arguments.CliArguments;
 import io.github.kgbis.phatjellyfin.client.model.Folder;
 import io.github.kgbis.phatjellyfin.client.model.Library;
-import io.github.kgbis.phatjellyfin.importer.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static io.github.kgbis.phatjellyfin.Application.LOG_DIR;
+import static io.github.kgbis.phatjellyfin.config.ConfigException.CONFIGURATION_INCOMPLETE;
+import static io.github.kgbis.phatjellyfin.config.ConfigException.CONFIGURATION_INCOMPLETE_VAL;
 
 @Singleton
 @Slf4j
@@ -94,6 +98,30 @@ public class ConfigManager {
 		currentConfig = currentConfig.toBuilder().libraryPaths(list).build();
 	}
 
+	public void checkCompleteConfiguration() throws IOException {
+		Map<JellyfinMetadata, String> metadata = current().getMetadata();
+
+		List<String> missing = EnumSet.allOf(JellyfinMetadata.class)
+			.stream()
+			.filter(jfm -> !metadata.containsKey(jfm))
+			.map(Enum::name)
+			.toList();
+
+		if (!missing.isEmpty()) {
+			throw new ConfigException(CONFIGURATION_INCOMPLETE.formatted(String.join(", ", missing)));
+		}
+
+		missing = EnumSet.allOf(JellyfinMetadata.class)
+			.stream()
+			.filter(jfm -> StringUtils.isBlank(metadata.get(jfm)))
+			.map(Enum::name)
+			.toList();
+
+		if (!missing.isEmpty()) {
+			throw new ConfigException(CONFIGURATION_INCOMPLETE_VAL.formatted(String.join(", ", missing)));
+		}
+	}
+
 	private Config loadConfig() throws IOException {
 		Config config;
 		if (configStorage.exists()) {
@@ -114,7 +142,7 @@ public class ConfigManager {
 				JellyfinMetadata.TITLE,        "JF_TITLE",
 				JellyfinMetadata.ARTIST,       "JF_ARTIST",
 				JellyfinMetadata.ALBUM,        "JF_ALBUM",
-				JellyfinMetadata.ALBUM_ARTIST, "JF_ALBUMARTIST");
+				JellyfinMetadata.ALBUMARTIST, "JF_ALBUMARTIST");
 		// @formatter:on
 
 		Config config = Config.createNewDefault(serverData, metadata);
@@ -123,6 +151,7 @@ public class ConfigManager {
 	}
 
 	private Config addCommandLineArgs(Config config) {
+		// Folders
 		Set<Path> rootFolders = cliArguments.getFolders()
 			.stream()
 			.sorted()
@@ -142,6 +171,7 @@ public class ConfigManager {
 		return config.toBuilder()
 			.apply(cliArguments.isApply())
 			.recursive(cliArguments.isRecursive())
+			.update(cliArguments.isUpdate())
 			.rootFolders(finalFolders)
 			.build();
 	}

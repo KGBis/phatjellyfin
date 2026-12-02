@@ -17,9 +17,27 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
-import java.util.List;
+import lombok.Builder;
 
-public record ScanResult(List<ScannedFile> scannedFiles, List<ScannedFile> skippedFiles,List<ScannedError> errorFiles) {
+import java.util.Map;
+import java.util.Set;
+
+@Builder
+public record ScannedFile(String path, Integer track, Integer disc, Integer year, Set<String> genres,
+		Map<JellyfinMetadata, String> metadata) {
+
+	public static ScannedFile toSkip(String path) {
+		return new ScannedFile(path, null, null, null, null, null);
+	}
+
+	public static ScannedFile toKeep(String path, CommonTags commonTags, Map<JellyfinMetadata, String> metadata) {
+		return new ScannedFile(path, commonTags.trackNumber(), commonTags.discNumber(), commonTags.productionYear(),
+				commonTags.genres(), metadata);
+	}
+
+	public ScannedFile withPath(String path) {
+		return new ScannedFile(path, track, disc, year, genres, metadata);
+	}
 }

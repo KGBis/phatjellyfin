@@ -18,6 +18,7 @@
         <main.class>io.github.kgbis.phatjellyfin.PhatJellyfin</main.class>
         <!-- Java -->
         <java.version>25</java.version>
+        <maven.compiler.release>25</maven.compiler.release>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -104,9 +105,9 @@
 
         <!-- CLI -->
         <dependency>
-            <groupId>com.beust</groupId>
+            <groupId>org.jcommander</groupId>
             <artifactId>jcommander</artifactId>
-            <version>${jcommander.version}</version>
+            <version>3.0</version>
         </dependency>
 
         <!-- Logging -->

@@ -35,6 +35,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@SuppressWarnings("java:S2699")
 @ExtendWith(MockitoExtension.class)
 class CliParserTest {
 
@@ -54,33 +55,33 @@ class CliParserTest {
 
 	@Test
 	@ExpectSystemExitWithStatus(-1)
-	void when_noPathArgumentIsPassed_then_programShowsUsageAndExits() { // NOSONAR
+	void when_noPathArgumentIsPassed_then_programShowsUsageAndExits() {
 		cliParser.parseCommandLine(new String[] {}, this::onHelp);
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "--help", "-h" })
 	@ExpectSystemExitWithStatus(0)
-	void when_helpArgumentIsPassed_then_programShowsUsageAndExits(String arg) { // NOSONAR
+	void when_helpArgumentIsPassed_then_programShowsUsageAndExits(String arg) {
 		cliParser.parseCommandLine(new String[] { arg }, this::onHelp);
 	}
 
 	@Test
 	@ExpectSystemExitWithStatus(-1)
-	void when_invalidLogLevel_then_programShowsUsageAndExits() { // NOSONAR
-		cliParser.parseCommandLine(new String[] { "--logLevel", "FOO", "/a/good/path/argument" }, this::onHelp);
+	void when_invalidLogLevel_then_programShowsUsageAndExits() {
+		cliParser.parseCommandLine(new String[] { "--log-level", "FOO", "/a/good/path/argument" }, this::onHelp);
 	}
 
 	@Test
 	@ExpectSystemExitWithStatus(-1)
-	void when_invalidPath_then_programShowsUsageAndExits() { // NOSONAR
+	void when_invalidPath_then_programShowsUsageAndExits() {
 		String wrongPath = "invalid" + (char) 0 + "path";
 		cliParser.parseCommandLine(new String[] { "/a/good/path/argument", wrongPath }, this::onHelp);
 	}
 
 	@Test
 	void when_logLevelIsSet_then_parseLogLevel() {
-		String[] cmdLine = { "--logLevel", "WARN", "/a/good/path/argument" };
+		String[] cmdLine = { "--log-level", "WARN", "/a/good/path/argument" };
 		CliArguments args = cliParser.parseCommandLine(cmdLine, this::onHelp);
 
 		assertEquals(Level.WARN, args.getLogLevel());
@@ -102,6 +103,15 @@ class CliParserTest {
 		CliArguments args = cliParser.parseCommandLine(cmdLine, this::onHelp);
 
 		assertTrue(args.isApply());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "-u", "--update-all" })
+	void when_updateAllIsSet_then_parseUpdate(String arg) {
+		String[] cmdLine = { arg, "/a/good/path/argument" };
+		CliArguments args = cliParser.parseCommandLine(cmdLine, this::onHelp);
+
+		assertTrue(args.isUpdate());
 	}
 
 	private void onHelp(JCommander jc) {

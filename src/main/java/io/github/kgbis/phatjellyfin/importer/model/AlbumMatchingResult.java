@@ -17,27 +17,11 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
-import lombok.Getter;
+import java.util.List;
 
-/**
- * Jellyfin
- */
-@Getter
-public enum JellyfinMetadata {
+public interface AlbumMatchingResult {
 
-	// @formatter:off
-	TITLE("Title"),
-	ALBUM("Album"),
-	ARTIST("Artist"),
-	ALBUM_ARTIST("Album Artist");
-	// @formatter:on
-
-	private final String displayName;
-
-	JellyfinMetadata(String displayName) {
-		this.displayName = displayName;
-	}
-
+    List<ScannedFile> getUnmatchedTracks();
 }

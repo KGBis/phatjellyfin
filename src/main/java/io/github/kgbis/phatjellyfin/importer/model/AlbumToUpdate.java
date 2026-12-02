@@ -17,43 +17,36 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
 import io.github.kgbis.phatjellyfin.client.model.Artist;
-import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Data
-@AllArgsConstructor
-public class MusicKey implements Comparable<MusicKey> {
+@Builder
+public class AlbumToUpdate implements AlbumMatchingResult {
 
 	private final List<Artist> albumArtists;
 
-	private String album;
+	private final String jellyfinId;
 
-	public String toDisplayString(String year) {
-		String[] array = albumArtists.stream().map(Artist::getName).toArray(String[]::new);
-		String artists = StringUtils.join(array, ",");
-		return "album '" + album + "' " + year + "by " + artists + "...";
-	}
+	private final Integer productionYear;
 
-	public int compareTo(MusicKey other) {
-		int minSize = Math.min(albumArtists.size(), other.albumArtists.size());
+	private final String title;
 
-		for (int i = 0; i < minSize; i++) {
-			int result = albumArtists.get(i).getName()
-					.compareToIgnoreCase(other.albumArtists.get(i).getName());
+	private final List<TrackToUpdate> tracks;
 
-			if (result != 0) {
-				return result;
-			}
-		}
+	private List<ScannedFile> unmatchedTracks;
 
-		int result = Integer.compare(albumArtists.size(), other.albumArtists.size());
-		return result == 0 ? album.compareToIgnoreCase(other.album) : result;
-	}
+	private Set<String> genres;
+
+	private List<String> tags;
+
+	private Map<String, String> providerIds;
 
 }

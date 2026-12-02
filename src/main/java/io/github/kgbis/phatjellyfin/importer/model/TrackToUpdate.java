@@ -17,19 +17,37 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
+import io.github.kgbis.phatjellyfin.client.model.Artist;
 import lombok.Builder;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Set;
 
 @Data
 @Builder
-public class UnmatchedAlbumToDiscard implements AlbumMatchingResult {
+public class TrackToUpdate {
 
-	private MusicKey musicKey;
+	private final String jellyfinId;
 
-	private List<ScannedFile> unmatchedTracks;
+	private final Integer disc;
+
+	private final int number;
+
+	private final String title;
+
+	private final String album;
+
+	private final List<Artist> albumArtists;
+
+	private final List<Artist> trackArtists;
+
+	private final Integer year;
+
+	private final Set<String> genres;
+
+	private final List<String> tags;
 
 }

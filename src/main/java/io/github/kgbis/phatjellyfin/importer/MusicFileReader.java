@@ -19,6 +19,11 @@
  */
 package io.github.kgbis.phatjellyfin.importer;
 
+import io.github.kgbis.phatjellyfin.config.Config;
+import io.github.kgbis.phatjellyfin.importer.model.CommonTags;
+import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedError;
+import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
 import jakarta.inject.Singleton;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -30,8 +35,6 @@ import org.jaudiotagger.audio.exceptions.CannotReadException;
 import org.jaudiotagger.audio.mp3.MP3File;
 import org.jaudiotagger.tag.FieldKey;
 import org.jaudiotagger.tag.Tag;
-import org.jaudiotagger.tag.TagField;
-import org.jaudiotagger.tag.id3.AbstractID3v2Frame;
 
 import java.nio.file.Path;
 import java.time.Year;
@@ -41,7 +44,7 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 @Singleton
@@ -50,7 +53,7 @@ public class MusicFileReader {
 
 	private final Pattern pattern = Pattern.compile("^(\\d{4})");
 
-	private Map<JellyfinMetadata, String> metadata;
+	private MetadataExtractor metadataExtractor;
 
 	@Getter
 	private List<ScannedFile> processableFiles;
@@ -61,8 +64,17 @@ public class MusicFileReader {
 	@Getter
 	private List<ScannedError> errorFiles;
 
-	public void setConfiguredMetadata(Map<JellyfinMetadata, String> metadata) {
-		this.metadata = metadata;
+	/**
+	 * Initializes lists, sets the custom tags used for extraction and instances the
+	 * required extractor
+	 * @param config current configuration
+	 */
+	public void setConfiguration(Config config) {
+		Map<JellyfinMetadata, String> metadata = config.getMetadata();
+
+		metadataExtractor = config.isUpdate() ? new MetadataExtractor(metadata)
+				: new MetadataExtractorCustomTags(metadata);
+
 		processableFiles = new ArrayList<>();
 		skippableFiles = new ArrayList<>();
 		errorFiles = new ArrayList<>();
@@ -82,36 +94,29 @@ public class MusicFileReader {
 		try {
 			AudioFile file = AudioFileIO.read(path.toFile());
 
-			Integer trackNumber = null;
-			Integer discNumber = null;
-			Integer productionYear = null;
-			Set<String> genres = new HashSet<>();
+			CommonTags commonTags = null;
 
 			// It's a MP3
 			if (file.getExt().equals(SupportedFileFormat.MP3.getFilesuffix())) {
 				MP3File f = (MP3File) file;
 				Tag tag = f.getTag();
 
-				// Track number & disc number
-				trackNumber = tag.getAll(FieldKey.TRACK).stream().findFirst().map(Integer::parseInt).orElse(null);
-				discNumber = tag.getAll(FieldKey.DISC_NO).stream().findFirst().map(Integer::parseInt).orElse(null);
-				productionYear = tag.getAll(FieldKey.YEAR).stream().findFirst().map(this::parseYear).orElse(null);
-    			genres.addAll(tag.getAll(FieldKey.GENRE));
+				// Common tags that should be kept and used when updating
+				commonTags = extractCommonTags(tag);
 
-				// The map with the custom tags should be filled if the TXXX frame exists
-				extractMetadata(tag, scannedMetadata);
+				// extract metadata
+				metadataExtractor.extractMetadata(tag, scannedMetadata);
 
 				if (!scannedMetadata.isEmpty()) {
 					log.debug("Scanned {} metadata fields, content: {}", scannedMetadata.size(), scannedMetadata);
 				}
 			} // end of file tag extraction
 
-			if (scannedMetadata.isEmpty()) {
-				skippableFiles.add(new ScannedFile(path.toString(), null, null, null, Set.of(), Map.of()));
+			if (skippableFile(scannedMetadata)) {
+				skippableFiles.add(ScannedFile.toSkip(path.toString()));
 			}
 			else {
-				processableFiles
-					.add(new ScannedFile(path.toString(), trackNumber, discNumber, productionYear, genres, scannedMetadata));
+				processableFiles.add(ScannedFile.toKeep(path.toString(), Objects.requireNonNull(commonTags), scannedMetadata));
 			}
 		}
 		catch (CannotReadException _) {
@@ -123,21 +128,18 @@ public class MusicFileReader {
 		}
 	}
 
-	private void extractMetadata(Tag tag, Map<JellyfinMetadata, String> scannedMetadata) {
-		for (TagField field : tag.getFields("TXXX")) {
-			if (!field.isBinary() && field instanceof AbstractID3v2Frame id3v2Frame) {
-				String description = id3v2Frame.getBody().getObjectValue("Description").toString();
-				String value = id3v2Frame.getBody().getUserFriendlyValue();
+	private CommonTags extractCommonTags(Tag tag) {
+		return CommonTags.builder()
+			.trackNumber(tag.getAll(FieldKey.TRACK).stream().findFirst().map(Integer::parseInt).orElse(null))
+			.discNumber(tag.getAll(FieldKey.DISC_NO).stream().findFirst().map(Integer::parseInt).orElse(null))
+			.productionYear(tag.getAll(FieldKey.YEAR).stream().findFirst().map(this::parseYear).orElse(null))
+			.genres(new HashSet<>(tag.getAll(FieldKey.GENRE)))
+			.build();
+	}
 
-				for (Map.Entry<JellyfinMetadata, String> entry : metadata.entrySet()) {
-					// In the wanted metadata map we find the field in TXXX
-					if (entry.getValue().equals(description)) {
-						scannedMetadata.put(entry.getKey(), value);
-						break;
-					}
-				}
-			}
-		}
+	private boolean skippableFile(Map<JellyfinMetadata, String> scannedMetadata) {
+		return scannedMetadata.isEmpty() || StringUtils.isBlank(scannedMetadata.get(JellyfinMetadata.ALBUM))
+				|| StringUtils.isBlank(scannedMetadata.get(JellyfinMetadata.ALBUMARTIST));
 	}
 
 	/**

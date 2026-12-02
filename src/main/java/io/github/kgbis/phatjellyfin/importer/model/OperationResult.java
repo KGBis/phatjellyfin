@@ -17,11 +17,19 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
-import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Data;
 
-public interface AlbumMatchingResult {
+@AllArgsConstructor
+@Data
+public class OperationResult<T> {
 
-    List<ScannedFile> getUnmatchedTracks();
+	private boolean success;
+
+	private T result;
+
+	private String errorCause;
+
 }
