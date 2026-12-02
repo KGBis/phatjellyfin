@@ -54,7 +54,7 @@ class JellyfinClientTest {
 			.defaults(false)
 			.build();
 		when(configManager.current()).thenReturn(config);
-		assertThrows(IllegalArgumentException.class, () -> underTest.getServerBasicInfo());
+		assertThrows(IllegalArgumentException.class, () -> underTest.getServerPublicInfo());
 	}
 
 	@Test
@@ -67,7 +67,7 @@ class JellyfinClientTest {
 			.defaults(false)
 			.build();
 		when(configManager.current()).thenReturn(config);
-		assertThrows(IllegalArgumentException.class, () -> underTest.getServerBasicInfo());
+		assertThrows(IllegalArgumentException.class, () -> underTest.getServerPublicInfo());
 	}
 
 }

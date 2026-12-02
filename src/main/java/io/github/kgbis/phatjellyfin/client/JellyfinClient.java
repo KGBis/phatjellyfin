@@ -19,7 +19,6 @@
  */
 package io.github.kgbis.phatjellyfin.client;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.kgbis.phatjellyfin.client.model.Items;
 import io.github.kgbis.phatjellyfin.client.model.Library;
@@ -27,7 +26,7 @@ import io.github.kgbis.phatjellyfin.client.model.SystemInfo;
 import io.github.kgbis.phatjellyfin.client.model.SystemInfoStorage;
 import io.github.kgbis.phatjellyfin.client.model.UpdateItem;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
-import io.github.kgbis.phatjellyfin.importer.OperationResult;
+import io.github.kgbis.phatjellyfin.importer.model.OperationResult;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +38,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -77,9 +77,15 @@ public class JellyfinClient {
 
 	private static final String ITEMS_UPDATE = ITEMS + "/:itemId";
 
-	private static final String VIRTUAL_FOLDERS = "Library/VirtualFolders";
-
 	private static final String BLANK_OR_NULL_VALUE = "Server %s is not set. Blank or null value.";
+
+	private static final String ACCEPT = "Accept";
+
+	private static final String APPLICATION_JSON = "application/json";
+
+	private static final String AUTHORIZATION = "Authorization";
+
+	private static final String AUTHORIZATION_TOKEN = "MediaBrowser Token=\"%s\"";
 
 	private final ConfigManager configManager;
 
@@ -87,11 +93,11 @@ public class JellyfinClient {
 
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
-	private String baseUrl;
+	private boolean configured = false;
 
 	private Map<String, String> headers;
 
-	private String customSeparators = null;
+	private String baseUrl;
 
 	@Inject
 	public JellyfinClient(ConfigManager configManager) {
@@ -99,7 +105,7 @@ public class JellyfinClient {
 		this.httpClient = HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build();
 	}
 
-	public SystemInfo getServerBasicInfo() throws IOException, InterruptedException {
+	public SystemInfo getServerPublicInfo() throws IOException, InterruptedException {
 		HttpRequest request = request(SYSTEM_INFO, Map.of(), Map.of()).GET().build();
 		return httpClient.send(request, JsonBodyHandler.ofJson(SystemInfo.class)).body();
 	}
@@ -107,25 +113,6 @@ public class JellyfinClient {
 	public List<Library> getLibraries() throws IOException, InterruptedException {
 		HttpRequest request = request(SYSTEM_INFO_STORAGE, Map.of(), Map.of()).GET().build();
 		return httpClient.send(request, JsonBodyHandler.ofJson(SystemInfoStorage.class)).body().libraries();
-	}
-
-	public String getCustomTagSeparatorsFromMusicLibrary() throws IOException, InterruptedException {
-		if (customSeparators != null) {
-			return customSeparators;
-		}
-
-		HttpRequest request = request(VIRTUAL_FOLDERS, Map.of(), Map.of()).GET().build();
-		List<Library> libraries = httpClient.send(request, JsonBodyHandler.ofJson(new TypeReference<List<Library>>() {
-		})).body();
-
-		customSeparators = libraries.stream()
-			.filter(lib -> "music".equalsIgnoreCase(lib.collectionType()))
-			.map(Library::libraryOptions)
-			.map(options -> String.join("", options.customTagDelimiters()))
-			.findFirst()
-			.orElse("") + "\0";
-
-		return customSeparators;
 	}
 
 	/**
@@ -159,7 +146,7 @@ public class JellyfinClient {
 		log.debug("\n{}", objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(payload));
 
 		HttpRequest request = request(ITEMS_UPDATE, Map.of(), Map.of(":itemId", id))
-			.header("Content-Type", "application/json")
+			.header("Content-Type", APPLICATION_JSON)
 			.POST(HttpRequest.BodyPublishers.ofString(body))
 			.build();
 
@@ -180,7 +167,9 @@ public class JellyfinClient {
 	private HttpRequest.Builder request(String endpoint, Map<String, String> queryParams, Map<String, String> pathVars)
 			throws IOException {
 
-		ensureConfigured();
+		if (!configured) {
+			ensureConfigured();
+		}
 
 		String baseUri = StringUtils.joinWith("/", baseUrl, endpoint);
 
@@ -200,20 +189,28 @@ public class JellyfinClient {
 	}
 
 	private void ensureConfigured() throws IOException {
-		if (StringUtils.isBlank(configManager.current().getServerData().url())) {
+		String url = configManager.current().getServerData().url();
+		String apiKey = configManager.current().getServerData().apiKey();
+
+		if (StringUtils.isBlank(url)) {
 			throw new IllegalArgumentException(BLANK_OR_NULL_VALUE.formatted("URL"));
 		}
 
-		if (StringUtils.isBlank(configManager.current().getServerData().apiKey())) {
+		if (StringUtils.isBlank(apiKey)) {
 			throw new IllegalArgumentException(BLANK_OR_NULL_VALUE.formatted("API key"));
 		}
 
-		if (headers == null || baseUrl == null) {
-			// Store base URL without final forward slash, if any
-			this.baseUrl = Strings.CI.removeEnd(configManager.current().getServerData().url(), "/");
-			this.headers = Map.of("Accept", "application/json", "X-Emby-Token",
-					configManager.current().getServerData().apiKey());
+		if (StringUtils.isBlank(baseUrl)) {
+			this.baseUrl = Strings.CI.removeEnd(url, "/");
 		}
+
+		if (headers == null) {
+			headers = new HashMap<>();
+			headers.put(ACCEPT, APPLICATION_JSON);
+			headers.put(AUTHORIZATION, AUTHORIZATION_TOKEN.formatted(apiKey));
+		}
+
+		configured = true;
 	}
 
 	private <T> OperationResult<T> getResultFromResponse(HttpResponse<?> response) {

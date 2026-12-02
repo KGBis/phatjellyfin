@@ -17,18 +17,27 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
-import lombok.Builder;
+import lombok.Getter;
 
-import java.util.Map;
-import java.util.Set;
+/**
+ * Jellyfin
+ */
+@Getter
+public enum JellyfinMetadata {
 
-@Builder
-public record ScannedFile(String path, Integer track, Integer disc, Integer year, Set<String> genres,
-		Map<JellyfinMetadata, String> metadata) {
+	// @formatter:off
+	TITLE("Title"),
+	ALBUM("Album"),
+	ARTIST("Artist"),
+	ALBUMARTIST("Album Artist");
+	// @formatter:on
 
-	public ScannedFile withPath(String path) {
-		return new ScannedFile(path, track, disc, year, genres, metadata);
+	private final String displayName;
+
+	JellyfinMetadata(String displayName) {
+		this.displayName = displayName;
 	}
+
 }

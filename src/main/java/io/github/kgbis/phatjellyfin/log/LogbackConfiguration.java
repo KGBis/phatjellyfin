@@ -92,13 +92,11 @@ public class LogbackConfiguration {
 		fileAppender.setEncoder(fileEncoder);
 		fileAppender.start();
 
-		// jAudioTagger (too much logs when in DEBUG)
-		// Ideally only ERROR messages as it throws a lot of WARN messages if the MP3 has
-		// incorrect data or non-standard tags
+		// jAudioTagger: Ideally only ERROR messages as it throws a lot of WARN messages
+		// if the MP3 has incorrect data or non-standard tags or starts a little bit after
+		// it was supposed to start and so on... too verbose!
 		Logger jAudioTagger = context.getLogger("org.jaudiotagger");
-		if (rootLevel.equals(Level.DEBUG) || rootLevel.equals(Level.TRACE)) {
-			jAudioTagger.setLevel(Level.ERROR);
-		}
+		jAudioTagger.setLevel(Level.ERROR);
 
 		// Root logger
 		Logger root = context.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);

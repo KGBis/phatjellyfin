@@ -17,7 +17,7 @@
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package io.github.kgbis.phatjellyfin.importer;
+package io.github.kgbis.phatjellyfin.importer.model;
 
 import io.github.kgbis.phatjellyfin.client.model.Item;
 

@@ -78,16 +78,6 @@ public enum HttpStatus {
 		return (status != null) ? status.getDescription() : "Unknown Status Code";
 	}
 
-    // --- Some additional helper methods ---
-
-    public boolean is4xxClientError() {
-		return code >= 400 && code < 500;
-	}
-
-	public boolean is5xxServerError() {
-		return code >= 500 && code < 600;
-	}
-
 	public boolean isError() {
 		return code >= 400;
 	}

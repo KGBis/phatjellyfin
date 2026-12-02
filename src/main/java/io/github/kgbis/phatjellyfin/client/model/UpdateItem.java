@@ -31,8 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Minimum payload needed to update a Jellyfin Item. In this case to update an album or a
- * track.
+ * Payload needed to update a Jellyfin Item. Used to update album, track and artist.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Builder
@@ -75,5 +74,8 @@ public class UpdateItem {
 
 	@JsonProperty("ProductionYear")
 	private Integer productionYear;
+
+	@JsonProperty("LockedFields")
+	private Set<String> lockedFields;
 
 }

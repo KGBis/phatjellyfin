@@ -22,6 +22,7 @@ package io.github.kgbis.phatjellyfin.importer;
 import io.github.kgbis.phatjellyfin.client.JellyfinClient;
 import io.github.kgbis.phatjellyfin.client.model.Artist;
 import io.github.kgbis.phatjellyfin.client.model.Item;
+import io.github.kgbis.phatjellyfin.client.model.UpdateItem;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static io.github.kgbis.phatjellyfin.client.JellyfinClient.ITEMS_ARTIST_ALBUM_QUERYPARAMS;
 
@@ -40,11 +42,11 @@ import static io.github.kgbis.phatjellyfin.client.JellyfinClient.ITEMS_ARTIST_AL
 @Singleton
 public class ArtistHelper {
 
-	private final JellyfinClient jellyfinClient;
+	private static final String CUSTOM_SEPARATOR = "\0";
 
 	private final Map<String, Artist> artists;
 
-	private String customSeparators;
+	private final JellyfinClient jellyfinClient;
 
 	@Inject
 	public ArtistHelper(JellyfinClient jellyfinClient) {
@@ -67,8 +69,7 @@ public class ArtistHelper {
 			return List.of();
 		}
 
-		// Trim is needed as the last artist seems to end with '\n'
-		return Arrays.stream(StringUtils.split(value, getSeparators()))
+		return Arrays.stream(StringUtils.split(value, CUSTOM_SEPARATOR))
 			.map(String::trim)
 			.map(this::getOrCreateArtist)
 			.toList();
@@ -93,33 +94,21 @@ public class ArtistHelper {
 			.findFirst();
 	}
 
-	private String getSeparators() {
-		if (customSeparators == null) {
-			try {
-				customSeparators = jellyfinClient.getCustomTagSeparatorsFromMusicLibrary();
-			}
-			catch (IOException | InterruptedException e) { // NOSONAR
-				customSeparators = "\0";
-			}
-		}
-
-		return customSeparators;
-	}
-
 	private Artist getOrCreateArtist(String name) {
 		String key = Matcher.normalize(name);
 		return artists.computeIfAbsent(key, k -> {
 			Artist.ArtistBuilder builder = Artist.builder().name(name);
 			try {
-				log.warn("Accessing Jellyfin to get missing artist '{}'", name);
+				log.debug("Accessing Jellyfin to get missing artist '{}'", name);
 				Optional<Item> optionalItem = findArtist(k);
 				if (optionalItem.isPresent()) {
 					Item item = optionalItem.get();
-					log.warn("Got Jellyfin missing artist id: {}", item.id());
-                    return builder.id(item.id()).build();
+					log.debug("Got Jellyfin missing artist id: {}", item.id());
+					updateIfNotMatch(name, item);
+					return builder.id(item.id()).build();
 				}
 				else {
-					log.warn("Got nothing in Jellyfin...");
+					log.debug("Got nothing in Jellyfin...");
 					return builder.build();
 				}
 			}
@@ -127,6 +116,28 @@ public class ArtistHelper {
 				return builder.build();
 			}
 		});
+	}
+
+	@SuppressWarnings("java:S2142")
+	private void updateIfNotMatch(String tagName, Item jellyfinItem) {
+		String jellyName = jellyfinItem.name();
+		String id = jellyfinItem.id();
+
+		if (!tagName.equals(jellyName)) {
+			log.info("Artist name from tag '{}' does not match Jellyfin name '{}'... updating", tagName, jellyName);
+
+			UpdateItem updateItem = UpdateItem.builder()
+				.jellyfinId(id)
+				.title(tagName)
+				.lockedFields(Set.of("Name"))
+				.build();
+			try {
+				jellyfinClient.updateItem(id, updateItem);
+			}
+			catch (IOException | InterruptedException _) {
+				log.error("Error while updating artist '{}'", tagName);
+			}
+		}
 	}
 
 }

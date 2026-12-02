@@ -30,6 +30,11 @@ import java.util.List;
 @Getter
 public class CliArguments {
 
+	static final String UPDATE_ALL = "--update-all";
+
+	static final String UPDATE_USAGE = "Update all files in the given paths in Jellyfin. Reads custom or standard "
+			+ "TITLE, ALBUM, ALBUMARTIST and ARTIST tags, along with GENRE, TRACK, DISC_NO and YEAR.";
+
 	private static final String LEVELS = "Logging levels. OFF, TRACE, DEBUG, INFO, WARN, ERROR";
 
 	@Parameter(names = { "-h", "--help" }, help = true, description = "Show this usage help")
@@ -41,7 +46,10 @@ public class CliArguments {
 	@Parameter(names = { "-r", "--recursive" }, description = "Scan folder(s) recursively")
 	private boolean recursive = false;
 
-	@Parameter(names = { "-l", "--logLevel" }, arity = 1, description = LEVELS, converter = LogLevelConverter.class,
+	@Parameter(names = { "-u", UPDATE_ALL }, description = UPDATE_USAGE)
+	private boolean update = false;
+
+	@Parameter(names = { "-l", "--log-level" }, arity = 1, description = LEVELS, converter = LogLevelConverter.class,
 			validateWith = LogLevelValidator.class)
 	private Level logLevel = Level.INFO;
 

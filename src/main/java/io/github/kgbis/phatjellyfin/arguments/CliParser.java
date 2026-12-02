@@ -25,52 +25,50 @@ import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
 
 import java.util.function.Consumer;
 
 import static io.github.kgbis.phatjellyfin.Application.APP_NAME;
 
 @Singleton
-@Slf4j
 public class CliParser {
 
-    private final Console console;
+	private final Console console;
 
-    private final MessageManager messageManager;
+	private final MessageManager messageManager;
 
-    @Inject
-    public CliParser(Console console, MessageManager messageManager) {
-        this.console = console;
-        this.messageManager = messageManager;
-    }
+	@Inject
+	public CliParser(Console console, MessageManager messageManager) {
+		this.console = console;
+		this.messageManager = messageManager;
+	}
 
-    public CliArguments parseCommandLine(String[] args, Consumer<JCommander> onHelp) {
-        CliArguments cliArguments = new CliArguments();
-        JCommander jCommander = JCommander.newBuilder()
-                .programName(APP_NAME)
-                .allowAbbreviatedOptions(false)
-                .addObject(cliArguments)
-                .build();
+	public CliArguments parseCommandLine(String[] args, Consumer<JCommander> onHelp) {
+		CliArguments cliArguments = new CliArguments();
+		JCommander jCommander = JCommander.newBuilder()
+			.programName(APP_NAME)
+			.allowAbbreviatedOptions(false)
+			.addObject(cliArguments)
+			.build();
 
-        CliUsageFormatter usageFormatter = new CliUsageFormatter(jCommander, console, messageManager);
+		CliUsageFormatter usageFormatter = new CliUsageFormatter(jCommander, console, messageManager);
 
-        jCommander.setCaseSensitiveOptions(false);
-        jCommander.setUsageFormatter(usageFormatter);
+		jCommander.setCaseSensitiveOptions(false);
+		jCommander.setUsageFormatter(usageFormatter);
 
-        try {
-            jCommander.parse(args);
-        } catch (ParameterException parameterException) {
-            usageFormatter.error(parameterException);
-            System.exit(-1);
-        }
+		try {
+			jCommander.parse(args);
+		}
+		catch (ParameterException parameterException) {
+			usageFormatter.error(parameterException);
+			System.exit(-1);
+		}
 
-        if (cliArguments.isHelp() || args.length == 0) {
-            onHelp.accept(jCommander);
-        }
+		if (cliArguments.isHelp() || args.length == 0) {
+			onHelp.accept(jCommander);
+		}
 
-        return cliArguments;
-    }
+		return cliArguments;
+	}
 
 }
-

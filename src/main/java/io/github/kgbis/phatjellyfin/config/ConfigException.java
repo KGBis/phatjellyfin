@@ -21,9 +21,14 @@ package io.github.kgbis.phatjellyfin.config;
 
 public class ConfigException extends RuntimeException {
 
-    public static final String NO_CONFIG_FILE_MSG = "Configuration file was not found. Default configuration has been created.";
+	public static final String CONFIGURATION_INCOMPLETE = "Configuration is incomplete. Missing metadata key(s): %s";
 
-    public ConfigException(String message) {
-        super(message);
-    }
+	public static final String CONFIGURATION_INCOMPLETE_VAL = "Configuration is incomplete. Missing value(s) for metadata key(s): %s";
+
+	public static final String NO_CONFIG_FILE_MSG = "No configuration file was found. A default configuration has been created.";
+
+	public ConfigException(String message) {
+		super(message);
+	}
+
 }
