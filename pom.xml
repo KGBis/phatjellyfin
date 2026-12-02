@@ -34,7 +34,7 @@
         <versions-maven-plugin.version>2.25.2</versions-maven-plugin.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
         <build-helper-maven-plugin.version>3.8.0</build-helper-maven-plugin.version>
-        <mockito.version>5.24.0</mockito.version>
+        <mockito.version>5.25.0</mockito.version>
 
         <!-- Dependencies -->
         <lombok.version>1.18.48</lombok.version>
