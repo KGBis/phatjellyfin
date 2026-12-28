@@ -19,24 +19,43 @@
  */
 package io.github.kgbis.phatjellyfin.config;
 
-import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.action.importer.model.JellyfinMetadata;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class Configuration {
 
-    public static Config dummyConfig() {
-        JellyfinServerData serverData = new JellyfinServerData("http://localhost:8096", UUID.randomUUID().toString());
+	public static FullConfig createDefaultConfig() {
+		return FullConfig.builder()
+			.defaultServer("dummy")
+			.servers(Map.of("dummy",
+					JellyfinServerData.builder().url("http://dummy:8096").apiKey("dummy-api-key").build()))
+			.metadata(Map.of(JellyfinMetadata.ALBUM, "JF_ALBUM", JellyfinMetadata.ALBUMARTIST, "JF_ALBUMARTIST",
+					JellyfinMetadata.ARTIST, "JF_ARTIST", JellyfinMetadata.TITLE, "JF_TITLE"))
+			.rootFolders(Set.of())
+			.recursive(false)
+			.apply(false)
+			.update(false)
+			.libraryPaths(List.of())
+			.defaults(false)
+			.build();
+	}
 
-        // @formatter:off
+	public static LegacyConfig legacyConfig() {
+		JellyfinServerData serverData = new JellyfinServerData("http://localhost:8096", UUID.randomUUID().toString());
+
+		// @formatter:off
         Map<JellyfinMetadata, String> metadata = Map.of(
                 JellyfinMetadata.TITLE,        "TITLE",
                 JellyfinMetadata.ARTIST,       "ARTIST",
                 JellyfinMetadata.ALBUM,        "ALBUM",
                 JellyfinMetadata.ALBUMARTIST, "ALBUMARTIST");
         // @formatter:on
-        return new Config(serverData, metadata, false);
-    }
+
+		return new LegacyConfig(serverData, metadata, false);
+	}
 
 }

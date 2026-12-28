@@ -19,16 +19,30 @@
  */
 package io.github.kgbis.phatjellyfin.config;
 
+import lombok.Getter;
+
 public class ConfigException extends RuntimeException {
+
+	public static final String CONFIGURATION_READ_ERROR = "Error reading %s configuration file.";
 
 	public static final String CONFIGURATION_INCOMPLETE = "Configuration is incomplete. Missing metadata key(s): %s";
 
 	public static final String CONFIGURATION_INCOMPLETE_VAL = "Configuration is incomplete. Missing value(s) for metadata key(s): %s";
 
+	public static final String LEGACY_CONFIG = "Configuration file in the old format found.";
+
 	public static final String NO_CONFIG_FILE_MSG = "No configuration file was found. A default configuration has been created.";
 
-	public ConfigException(String message) {
+	public static final String NO_PROFILE_NO_DEFAULT = "No server profile selected and no default server configured.";
+
+	public static final String NO_PROFILE_FOUND = "Server profile '%s' not found.";
+
+	@Getter
+	private final ConfigStatus configStatus;
+
+	public ConfigException(ConfigStatus configStatus, String message) {
 		super(message);
+		this.configStatus = configStatus;
 	}
 
 }

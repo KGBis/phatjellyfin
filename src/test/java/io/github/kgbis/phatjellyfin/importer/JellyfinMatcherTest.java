@@ -20,15 +20,18 @@
 package io.github.kgbis.phatjellyfin.importer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.kgbis.phatjellyfin.action.importer.ArtistHelper;
+import io.github.kgbis.phatjellyfin.action.importer.JellyfinMatcher;
+import io.github.kgbis.phatjellyfin.action.importer.Matcher;
 import io.github.kgbis.phatjellyfin.client.JellyfinClient;
 import io.github.kgbis.phatjellyfin.client.model.Artist;
 import io.github.kgbis.phatjellyfin.client.model.Items;
-import io.github.kgbis.phatjellyfin.config.Config;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
-import io.github.kgbis.phatjellyfin.importer.model.AlbumToUpdate;
-import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
-import io.github.kgbis.phatjellyfin.importer.model.MusicKey;
-import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
+import io.github.kgbis.phatjellyfin.config.FullConfig;
+import io.github.kgbis.phatjellyfin.action.importer.model.AlbumToUpdate;
+import io.github.kgbis.phatjellyfin.action.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.action.importer.model.MusicKey;
+import io.github.kgbis.phatjellyfin.action.importer.model.ScannedFile;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import org.junit.jupiter.api.Test;
@@ -80,7 +83,7 @@ class JellyfinMatcherTest {
 		Items album = albumItemFromFile(name);
 		Items tracks = tracksItemFromFile(name);
 
-		when(configManager.current()).thenReturn(Config.builder().libraryPaths(List.of("/media/music")).build());
+		when(configManager.current()).thenReturn(FullConfig.builder().libraryPaths(List.of("/media/music")).build());
 		when(jellyfinClient.getItems(anyMap())).thenReturn(album).thenReturn(tracks);
 
 		Map<MusicKey, AlbumToUpdate> toUpdateMap = underTest.matchAgainstJellyfin(getMasMaderaPreparedlibrary());
@@ -100,7 +103,7 @@ class JellyfinMatcherTest {
 		String name = "Californication";
 		Items album = albumItemFromFile(name);
 		Items tracks = tracksItemFromFile(name);
-		when(configManager.current()).thenReturn(Config.builder().libraryPaths(List.of("/media/music")).build());
+		when(configManager.current()).thenReturn(FullConfig.builder().libraryPaths(List.of("/media/music")).build());
 		when(jellyfinClient.getItems(anyMap())).thenReturn(album).thenReturn(tracks);
 
 		Map<MusicKey, AlbumToUpdate> toUpdateMap = underTest.matchAgainstJellyfin(getCalifornicationPreparedlibrary());
@@ -113,7 +116,7 @@ class JellyfinMatcherTest {
 		String name = "Temptation";
 		Items album = albumItemFromFile(name);
 		Items tracks = tracksItemFromFile(name);
-		when(configManager.current()).thenReturn(Config.builder().libraryPaths(List.of("/media/music")).build());
+		when(configManager.current()).thenReturn(FullConfig.builder().libraryPaths(List.of("/media/music")).build());
 		when(jellyfinClient.getItems(anyMap())).thenReturn(album).thenReturn(tracks);
 
 		Map<MusicKey, AlbumToUpdate> toUpdateMap = underTest
@@ -133,7 +136,7 @@ class JellyfinMatcherTest {
 		Items artist = artistItemFromFile(name);
 		Items albumByArtist = albumItemFromFile("Rosendo");
 
-		when(configManager.current()).thenReturn(Config.builder().libraryPaths(List.of("/media/music")).build());
+		when(configManager.current()).thenReturn(FullConfig.builder().libraryPaths(List.of("/media/music")).build());
 		when(jellyfinClient.getItems(anyMap())).thenReturn(album).thenReturn(albumByArtist);
 		when(artistHelper.findArtist(name)).thenReturn(Optional.of(artist.items().getFirst()));
 

@@ -10,7 +10,7 @@ PhatJellyfin reads custom metadata from your music files and imports it into Jel
 ### Why?
 
 Well, I own an old Kenwood car audio head with a Phatnoise cartridge, in fact an ultra-ata HDD (A 160Gb Samsung disc in place of the
-original 10Gb HDD shipped originally, which mimics a CD loader. It's a  really cool gadget and, in my humble opinion, far better than
+original 10Gb HDD shipped originally), which mimics a CD loader. It's a  really cool gadget and, in my humble opinion, far better than
 a Spotify subscription or a pendrive as it packages a lot of features.
 
 The downside is that is a not internationalized device so any non-english character like accented vowels, the spanish _ñ_ 
@@ -35,24 +35,35 @@ Simply extract the ZIP or 7z archive (depending on your operating system) to the
 
 First, let's take a look at the configuration file. PhatJellyfin automatically creates it in the program's directory the first time you run the application, if the file does not already exist.
 
-The default configuration looks like this:
-
+As of version 2.0.x the default configuration looks like:
 ```json
 {
-  "serverData" : {
-    "url" : "http://localhost:8096/",
-    "apiKey" : null
+  "defaultServer" : "default",
+  "servers" : {
+    "default" : {
+      "url" : "http://localhost:8096",
+      "apiKey" : ""
+    }
   },
   "metadata" : {
-    "ALBUM" : "JF_ALBUM",
-    "ARTIST" : "JF_ARTIST",
+    "ALBUMARTIST" : "JF_ALBUMARTIST",
     "TITLE" : "JF_TITLE",
-    "ALBUM_ARTIST" : "JF_ALBUMARTIST"
-  }
+    "ARTIST" : "JF_ARTIST",
+    "ALBUM" : "JF_ALBUM"
+  },
+  "configVersion" : "2.0"
 }
 ```
-#### serverData section
-The `serverData` object contains your Jellyfin server URL and API key.
+
+If you upgrade from version 1.x, the old version format (only one server supported) will be detected and you'll be asked to upgrade to new 2.0 version format.
+
+Accept the configuration upgrade if you want to still use this program or feel free to delete old configuration and start over.
+
+#### defaultServer
+It's the default profile used if a specific one is not included as an argument.
+
+#### servers section
+The `servers` object contains your Jellyfin servers URL and API key. Several profiles can be stored but each operation targets a single server profile.
 
 If Jellyfin is running on the same machine, you can usually leave the default URL unchanged. Otherwise, replace it with the address of your Jellyfin server.
 
@@ -87,7 +98,9 @@ Now imagine changing `Motorhead` to `Motörhead` in Jellyfin while keeping the o
 that doesn't handle special characters properly. Pretty neat, isn't it?
 
 ### PhatJellyfin usage
-PhatJellyfin is a command-line application. Its general syntax is:
+PhatJellyfin is a command-line application. For version 2.x several convenience commands have been added so you can manage your configuration easily. 
+
+Its general syntax is:
 
 ```text
 phatjellyfin [options] <folders>
@@ -102,10 +115,112 @@ phatjellyfin [options] <folders>
 | `-a`, `--apply`                 | Apply changes to Jellyfin without asking for confirmation.                                      |
 | `-l`, `--log-level`              | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
 | `-r`, `--recursive`             | Scan source folders recursively, including their subfolders.                                    |
- | `-u`, `--update-all`           | Update all files in source folders, no matter if custom tags are present or not. If not present, standard tags<sup>[1]</sup> are updated                                                                                               |
+| `-u`, `--update-all`           | Update all files in source folders, no matter if custom tags are present or not. If not present, standard tags<sup>[1]</sup> are updated                                                                                               |
 | `-h`, `--help`                  | Display the command-line help.                                                                  |
 
-<sup>[1]</sup> Standard tags are `ALBUM`, `ALBUMARTIST`, `ARTIST` and `TITLE` 
+<sup>[1]</sup> Standard tags are `ALBUM`, `ALBUMARTIST`, `ARTIST` and `TITLE`
+
+### Commands
+
+#### info
+
+_Alias_: `list`
+
+_Description_: List configuration information
+| Option                      | Description                                                                                     |
+|-----------------------------|-------------------------------------------------------------------------------------------------|
+| `-l`, `--log-level`         | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
+
+#### add-server
+
+_Alias_: `add`
+
+_Description_: Add a new server profile to configuration.
+| Parameter                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `name`<sup>1</sup>| Server profile name.|
+
+| Option                      | Description                                                                                     |
+|-----------------------------|-------------------------------------------------------------------------------------------------|
+| `-h`, `--help`              | Display the command-line help.                                                                  |
+| `-k`, `--api-key=<apiKey>`  | Server API key.|
+| `-l`, `--log-level`         | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
+| `-n`, `--name=name`<sup>1</sup>             | Server profile name. |
+| `-r`, `--replace`               | Replace server data if already exists (overwrite). |
+| `-u`, `--url=<url>`             | Server URL, including port. |
+| `-V`, `--version`               | Print version information and exit. |
+
+Use either parameter `name` or option `-n`(`--name`) for server profile name.
+
+#### remove-server
+
+_Alias_: `del`
+
+_Description_: Remove a server profile from configuration.
+| Parameter                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `name`<sup>1</sup>| Server profile name.|
+
+| Option                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `-a`, `--apply`                 | Apply changes without asking for confirmation.                                      |
+| `-h`, `--help`              | Display the command-line help.                                                                  |
+| `-l`, `--log-level`         | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
+| `-n`, `--name=name`<sup>1</sup> | Server profile name. |
+| `-V`, `--version`               | Print version information and exit. |
+
+Use either parameter `name` or option `-n`(`--name`) for server profile name.
+
+#### rename-server
+
+_Alias_: `ren`
+
+_Description_: Rename a server profile in configuration.
+| Parameter                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `name`<sup>1</sup>| Server profile name.|
+
+| Option                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `-a`, `--apply`                 | Apply changes without asking for confirmation.                                      |
+| `-h`, `--help`              | Display the command-line help.                                                                  |
+| `-l`, `--log-level`         | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
+| `-n`, `--name=name`<sup>1</sup> | Server profile name. |
+| `-t`, `--to=<targetName>`       | New server profile name. |
+| `-V`, `--version`               | Print version information and exit. |
+
+Use either parameter `name` or option `-n`(`--name`) for server profile name.
+
+#### default-server
+
+_Alias_: `default`
+
+_Description_: Set a profile as the default in the configuration.
+| Parameter                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `name`<sup>1</sup>| Server profile name.|
+
+| Option                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `-h`, `--help`              | Display the command-line help.                                                                  |
+| `-l`, `--log-level`         | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
+| `-n`, `--name=name`<sup>1</sup> | Server profile name. |
+| `-V`, `--version`               | Print version information and exit. |
+
+Use either parameter `name` or option `-n`(`--name`) for server profile name.
+
+#### help
+
+_Description_: Display help information about the specified command.
+| Parameter                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `[COMMAND]`| The COMMAND to display the usage help message for.|
+
+| Option                      | Description                                                                                     |
+|---------------------------------|-------------------------------------------------------------------------------------------------|
+| `-h`, `--help`              | Display the command-line help.                                                                  |
+| `-l`, `--log-level`         | Set the logging level: `OFF`, `TRACE`, `DEBUG`, `INFO`, `WARN`, or `ERROR`. Defaults to `INFO`. |
+
 
 #### Examples
 
@@ -144,3 +259,33 @@ phatjellyfin --recursive "D:\Music\Some Artist" C:\Temp D:\Music
 ```
 
 In this example, only `C:\Temp` and `D:\Music` will be scanned, since `D:\Music\Some Artist` is already included in the recursive scan of `D:\Music`.
+
+Add a new server profile
+```powershell
+phatJellyfin add-server my-server --url=http://my-url:8080 --api-key=0123456789abcdef0123456789abcdef
+```
+
+Replace an existing server profile
+```powershell
+phatJellyfin add-server my-server --url=http://another-url:8080 --api-key=abcdef0123456789abcdef0123456789 --replace
+```
+
+List configuration information
+```powershell
+phatJellyfin info
+```
+
+Set a profile as default
+```powershell
+phatJellyfin default-server my-server
+```
+
+Rename a server profile
+```powershell
+phatJellyfin rename-server my-server --to=Super-Server
+```
+
+Remove a server profile without confirmation
+```powershell
+phatJellyfin remove-server Super-Server --apply
+```

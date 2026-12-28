@@ -19,8 +19,12 @@
  */
 package io.github.kgbis.phatjellyfin.importer;
 
+import io.github.kgbis.phatjellyfin.action.importer.Importer;
+import io.github.kgbis.phatjellyfin.action.importer.JellyfinMatcher;
+import io.github.kgbis.phatjellyfin.action.importer.JellyfinWriter;
+import io.github.kgbis.phatjellyfin.action.importer.MusicScanner;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
-import io.github.kgbis.phatjellyfin.importer.model.OperationResult;
+import io.github.kgbis.phatjellyfin.action.importer.model.OperationResult;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import org.junit.jupiter.api.Test;

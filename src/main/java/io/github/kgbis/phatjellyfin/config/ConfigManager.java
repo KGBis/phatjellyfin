@@ -19,21 +19,27 @@
  */
 package io.github.kgbis.phatjellyfin.config;
 
-import io.github.kgbis.phatjellyfin.arguments.CliArguments;
+import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
+import io.github.kgbis.phatjellyfin.action.importer.model.JellyfinMetadata;
 import io.github.kgbis.phatjellyfin.client.model.Folder;
 import io.github.kgbis.phatjellyfin.client.model.Library;
-import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
+import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,11 +51,18 @@ import static io.github.kgbis.phatjellyfin.config.ConfigException.CONFIGURATION_
 @Slf4j
 public class ConfigManager {
 
+	public static final String BAK = ".v1";
+
 	private final ConfigStorage configStorage;
 
-	private Config currentConfig;
+	@Getter
+	private LegacyConfig legacyConfig;
+
+	private FullConfig currentConfig;
 
 	private CliArguments cliArguments;
+
+	private ServerProfileManager serverProfileManager;
 
 	@Inject
 	public ConfigManager(ConfigStorage configStorage) {
@@ -57,7 +70,7 @@ public class ConfigManager {
 	}
 
 	public Path getConfigFile() {
-		log.debug("Config file path: {}", configStorage.getConfigFile());
+		log.debug("LegacyConfig file path: {}", configStorage.getConfigFile());
 		return configStorage.getConfigFile();
 	}
 
@@ -65,31 +78,75 @@ public class ConfigManager {
 		return configStorage.getConfigFile().getParent().resolve(LOG_DIR);
 	}
 
+	/**
+	 * Stores command line arguments
+	 * @param cliArguments command line arguments
+	 */
 	public void storeArguments(CliArguments cliArguments) {
 		this.cliArguments = cliArguments;
 	}
 
 	/**
+	 * Wheter loaded configuration is legacy or not
+	 * @return true if legacy, false otherwise
+	 */
+	public boolean isLegacyConfig() {
+		return legacyConfig != null;
+	}
+
+	/**
+	 * Checks if old simple configuration format exists. If found throws an exception
+	 */
+	public synchronized void checkLegacyConfig() {
+		try {
+			legacyConfig = loadConfig(LegacyConfig.class);
+		}
+		catch (ConfigException e) {
+			boolean isError = e.getConfigStatus().equals(ConfigStatus.READ);
+			if (isError && Strings.CI.contains(e.getMessage(), "legacy")) {
+				return;
+			}
+			else {
+				throw e;
+			}
+		}
+		if (legacyConfig != null) {
+			throw new ConfigException(ConfigStatus.LEGACY, ConfigException.LEGACY_CONFIG);
+		}
+	}
+
+	/**
 	 * Returns current, if already set, or load stored configuration
-	 * @return Config object
-	 * @throws IOException if I/O error on read
+	 * @return LegacyConfig object
 	 * @throws ConfigException if config file didn't exist and configuration was created
 	 * on spot
 	 */
-	public synchronized Config current() throws IOException, ConfigException {
+	public synchronized FullConfig current() throws ConfigException {
 		if (currentConfig != null) {
 			return currentConfig;
 		}
 
-		currentConfig = loadConfig();
+		currentConfig = loadConfig(FullConfig.class);
 
-		if (currentConfig.isDefaults()) {
-			throw new ConfigException(ConfigException.NO_CONFIG_FILE_MSG);
+		if (Objects.requireNonNull(currentConfig).isDefaults()) {
+			throw new ConfigException(ConfigStatus.MISSING, ConfigException.NO_CONFIG_FILE_MSG);
 		}
+
+		// instantiate ServerProfileManager now we have config loaded and CLI arguments
+		if (serverProfileManager == null) {
+			serverProfileManager = new ServerProfileManager(currentConfig, cliArguments);
+		}
+
+		// run validations as this part is only reached first time
+		serverProfileManager.validateProfileForExecution();
 
 		return currentConfig;
 	}
 
+	/**
+	 * Adds Jellyfin media library objects to configuration
+	 * @param libraries List of libraries
+	 */
 	public void addServerLibraries(List<Library> libraries) {
 		List<String> list = libraries.stream()
 			.flatMap(library -> library.folders().stream())
@@ -98,7 +155,7 @@ public class ConfigManager {
 		currentConfig = currentConfig.toBuilder().libraryPaths(list).build();
 	}
 
-	public void checkCompleteConfiguration() throws IOException {
+	public void checkMetadataConfiguration() {
 		Map<JellyfinMetadata, String> metadata = current().getMetadata();
 
 		List<String> missing = EnumSet.allOf(JellyfinMetadata.class)
@@ -108,7 +165,8 @@ public class ConfigManager {
 			.toList();
 
 		if (!missing.isEmpty()) {
-			throw new ConfigException(CONFIGURATION_INCOMPLETE.formatted(String.join(", ", missing)));
+			throw new ConfigException(ConfigStatus.ERROR,
+					CONFIGURATION_INCOMPLETE.formatted(String.join(", ", missing)));
 		}
 
 		missing = EnumSet.allOf(JellyfinMetadata.class)
@@ -118,24 +176,114 @@ public class ConfigManager {
 			.toList();
 
 		if (!missing.isEmpty()) {
-			throw new ConfigException(CONFIGURATION_INCOMPLETE_VAL.formatted(String.join(", ", missing)));
+			throw new ConfigException(ConfigStatus.ERROR,
+					CONFIGURATION_INCOMPLETE_VAL.formatted(String.join(", ", missing)));
 		}
 	}
 
-	private Config loadConfig() throws IOException {
-		Config config;
-		if (configStorage.exists()) {
-			config = configStorage.read();
+	public boolean migrateConfig(String profileName) {
+		try {
+			FullConfig config = FullConfig.from(legacyConfig, profileName);
+
+			// move current file as backup
+			Path source = getConfigFile();
+			Path target = source.resolveSibling(source.getFileName() + BAK);
+			Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+
+			// save current configuration
+			configStorage.write(config);
 		}
-		else {
-			config = getDefaultConfig();
+		catch (IOException e) {
+			log.error("Failed to save new config file: {} > {}", e.getClass().getSimpleName(), e.getMessage());
+			return false;
 		}
 
-		return addCommandLineArgs(config);
+		return true;
 	}
 
-	private Config getDefaultConfig() {
-		JellyfinServerData serverData = new JellyfinServerData("http://localhost:8096", null);
+	public String getRunningCommand() {
+		return cliArguments == null ? "" : cliArguments.command();
+	}
+
+	public boolean profileExists(String name) {
+		return current().getServers().containsKey(name);
+	}
+
+	public Set<String> getProfiles() {
+		return current().getServers().keySet();
+	}
+
+	public void removeProfile(String profile) {
+		current().getServers().remove(profile);
+		configStorage.write(currentConfig);
+	}
+
+	/**
+	 * Rename profile and also the default server if it's the same to be renamed
+	 * @param source Source profile
+	 * @param target target profile
+	 */
+	public void renameProfile(String source, String target) {
+		JellyfinServerData jellyfinServerData = current().getServers().get(source);
+
+		// "rename" (remove and put in the server map)
+		current().getServers().remove(source);
+		current().getServers().put(target, jellyfinServerData);
+
+		// if defaultServer is the same, change it also
+		if(current().getDefaultServer().equals(source)) {
+			currentConfig = current().toBuilder().defaultServer(target).build();
+		}
+		configStorage.write(currentConfig);
+	}
+
+	/**
+	 * Adds a new profile to the configuration
+	 * @param name the profile name
+	 * @param serverData server data
+	 */
+	public void addProfile(String name, JellyfinServerData serverData) {
+		current().getServers().put(name, serverData);
+		configStorage.write(currentConfig);
+	}
+
+	public JellyfinServerData getProfile(String name) {
+		return current().getServers().get(name);
+	}
+
+	public void setDefaultProfile(String profile) {
+		currentConfig = current().toBuilder().defaultServer(profile).build();
+		configStorage.write(currentConfig);
+	}
+
+	@SuppressWarnings("unchecked")
+	private <T> T loadConfig(Class<T> clazz) {
+		T config;
+		try {
+			if (configStorage.exists()) {
+				config = configStorage.read(clazz);
+			}
+			else if (clazz == FullConfig.class) {
+				config = createDefaultConfig(clazz);
+			}
+			else {
+				return null;
+			}
+		}
+		catch (IOException _) {
+			throw new ConfigException(ConfigStatus.READ, ConfigException.CONFIGURATION_READ_ERROR
+				.formatted(clazz.equals(LegacyConfig.class) ? "legacy" : "current"));
+		}
+
+		return (T) switch (config) {
+			case LegacyConfig _ -> config;
+			case FullConfig fullConfig -> fullConfig.isDefaults() ? fullConfig : addCommandLineArgs(fullConfig);
+			default -> throw new IllegalStateException("Unexpected value: " + config);
+		};
+	}
+
+	private <T> T createDefaultConfig(Class<T> clazz) {
+		JellyfinServerData serverData = new JellyfinServerData("http://localhost:8096", "");
 
 		// @formatter:off
 		Map<JellyfinMetadata, String> metadata = Map.of(
@@ -145,21 +293,41 @@ public class ConfigManager {
 				JellyfinMetadata.ALBUMARTIST, "JF_ALBUMARTIST");
 		// @formatter:on
 
-		Config config = Config.createNewDefault(serverData, metadata);
+		@SuppressWarnings("unchecked")
+		T config = (T) switch (clazz) {
+			case Class<T> c when c == LegacyConfig.class -> LegacyConfig.createNewDefault(serverData, metadata);
+			case Class<T> c when c == FullConfig.class || c == BasicConfig.class ->
+				FullConfig.createNewDefault(serverData, metadata);
+
+			default -> throw new IllegalStateException("Unexpected value: " + clazz);
+		};
+
 		configStorage.write(config);
 		return config;
 	}
 
-	private Config addCommandLineArgs(Config config) {
+	private FullConfig addCommandLineArgs(FullConfig config) {
 		// Folders
-		Set<Path> rootFolders = cliArguments.getFolders()
+		Set<Path> rootFolders = Objects.requireNonNullElse(cliArguments.folders(), List.<Path>of())
 			.stream()
 			.sorted()
 			.collect(Collectors.toCollection(LinkedHashSet::new));
 
 		// Remove children if recursive
+		Set<Path> finalFolders = getFinalFolders(rootFolders);
+
+		return config.toBuilder()
+			.apply(cliArguments.apply())
+			.recursive(cliArguments.recursive())
+			.update(cliArguments.update())
+			.rootFolders(finalFolders)
+			.currentServer(cliArguments.serverProfile())
+			.build();
+	}
+
+	private @NonNull Set<Path> getFinalFolders(Set<Path> rootFolders) {
 		Set<Path> finalFolders;
-		if (cliArguments.isRecursive()) {
+		if (cliArguments.recursive()) {
 			finalFolders = rootFolders.stream()
 				.filter(path -> rootFolders.stream().noneMatch(other -> !path.equals(other) && path.startsWith(other)))
 				.collect(Collectors.toCollection(LinkedHashSet::new));
@@ -168,12 +336,7 @@ public class ConfigManager {
 			finalFolders = new LinkedHashSet<>(rootFolders);
 		}
 
-		return config.toBuilder()
-			.apply(cliArguments.isApply())
-			.recursive(cliArguments.isRecursive())
-			.update(cliArguments.isUpdate())
-			.rootFolders(finalFolders)
-			.build();
+		return finalFolders;
 	}
 
 }

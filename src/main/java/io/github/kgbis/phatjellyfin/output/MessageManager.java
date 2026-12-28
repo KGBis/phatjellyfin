@@ -20,21 +20,24 @@
 package io.github.kgbis.phatjellyfin.output;
 
 import io.github.kgbis.phatjellyfin.Application;
-import io.github.kgbis.phatjellyfin.config.Config;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
+import io.github.kgbis.phatjellyfin.config.FullConfig;
+import io.github.kgbis.phatjellyfin.config.JellyfinServerData;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import lombok.SneakyThrows;
 import org.apache.commons.lang3.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static io.github.kgbis.phatjellyfin.Application.UNKNOWN_VERSION;
 
 @Singleton
 public class MessageManager {
+
+	public static final String API_KEY_INVALID = "Bad API Key. Length or content is invalid.";
 
 	public static final String API_KEY_NOT_CONFIGURED = "not configured";
 
@@ -43,6 +46,16 @@ public class MessageManager {
 	public static final String API_KEY_REPLACEMENT = "$1************************$2";
 
 	public static final String APPLY_CHANGES = "Apply changes to Jellyfin? [Y/n]: ";
+
+	public static final String COMMAND_CANCELLED = """
+			🛑 %s cancelled.
+
+			PhatJellyfin will now exit.
+			""";
+
+	public static final String COMMAND_FINISHED = "✅ Command execution finished.";
+
+	public static final String COMMAND_RUNNING = "🚀 Running command: %s";
 
 	public static final String ERROR_INVALIDFORMAT_CONFIG = "Invalid configuration file: %s\nSection: '%s', Invalid key: '%s'\nValid value(s): %s";
 
@@ -56,11 +69,76 @@ public class MessageManager {
 
 	public static final String INCORRECT_ANSWER = "Please answer 'y' or 'n'.";
 
+	public static final String INCORRECT_ANSWER_SPACES = "Answer cannot contain spaces.";
+
+	public static final String LIST_MESSAGE = """
+
+			⚙️ Default profile: %s
+			📜 Configured servers:
+			%s
+			🏷️ Metadata mapping:
+			    %s
+			""";
+
 	public static final String MATCHING_TRACKS = "⚙️ Matching Jellyfin tracks for %s";
+
+	public static final String MIGRATE_LEGACY_CONFIG = "Enter a name for this server profile [%s]: ";
+
+	public static final String MIGRATION_COMPLETED = """
+			👉 Configuration file successfully converted to the new format.
+			   Please review the configuration file before continuing.
+			   New configuration file: %s
+			   Backup file: %s
+
+			PhatJellyfin will now exit.
+			""";
+
+	public static final String MIGRATION_ERROR = """
+			👉 Configuration file couldn't be converted to the new format.
+			   Please review the logs for error cause.
+			   Log file: %s
+
+			PhatJellyfin will now exit.
+			""";
+
+	public static final String MIGRATION_SKIPPED = """
+			🛑 Configuration not converted to new format.
+			   New format configuration file is needed in order to run the program.
+
+			PhatJellyfin will now exit.
+			""";
 
 	public static final String NO_UPDATES = "❗ No files to update, PhatJellyfin will now exit.";
 
 	public static final String PROCESS_FINISHED = "\uD83C\uDFC1 Process finished in %s";
+
+	public static final String PROFILE_ALREADY_EXISTS = """
+			❗Profile '%s' already exists. Operation cannot be done.
+
+			PhatJellyfin will now exit.
+			""";
+
+	public static final String PROFILE_NAME_NOTFOUND = """
+			❗Profile '%s' not found.
+
+			👉 Available server profiles are: %s
+
+			PhatJellyfin will now exit.
+			""";
+
+	public static final String PROFILE_NOTFOUND_MESSAGE = """
+			❗ %s
+
+			👉 Available server profiles are: %s
+			   Default server profile is: %s
+			   Use one of the profiles above, or omit '--server' to use the default.
+
+			PhatJellyfin will now exit.
+			""";
+
+	public static final String PROFILE_REMOVE = "Do you want to remove '%s' profile? [Y/n]: ";
+
+	public static final String PROFILE_RENAME = "Do you want to rename '%s' profile to '%s'? [Y/n]: ";
 
 	public static final String SCANNING_FOLDER = "⚙️ Scanning music folder '%s'";
 
@@ -68,6 +146,12 @@ public class MessageManager {
 			❌ Folder scan finished for '%s' with error: %s
 
 			PhatJellyfin will now exit.
+			""";
+
+	public static final String SERVER_PROFILE = """
+			    🖥️ Server profile: %s
+			       Server URL: %s
+			       API Key: %s
 			""";
 
 	public static final String UPDATE_SUMMARY = """
@@ -80,26 +164,22 @@ public class MessageManager {
 			""";
 
 	public static final String UPDATING_TRACKS = "♻️ Updating Jellyfin metadata...";
-	static final String CONFIG_ERROR_MESSAGE = """
-			❗ %s
 
-			%s
-			👉 Please review and edit the configuration file before running PhatJellyfin again.
-			   Configuration file: %s
-
-			PhatJellyfin will now exit.
+	public static final String URL_NON_ABSOLUTE = """
+			Invalid server URL.
+			Please provide an absolute URL, including protocol and port.
 			""";
 
-	// Configuration summary template. Uses Config and METADATA_MAPPING_TEMPLATE
-	static final String CONFIG_MESSAGE = """
-			📜 Runtime configuration:
+	public static final String URL_NON_HTTP = "Supported protocols are 'http://' or 'https://'";
 
-			    🖥️ Jellyfin configuration:
-			       Server URL: %s
-			       API Key: %s
+	public static final String URL_UNKNOWN_PROTOCOL = """
+			Unknown protocol.
+			Use 'http://' or 'https://' before server name. i.e. http://my-server:8086
+			""";
+	static final String LEGACY_CONFIG_MESSAGE = """
+			❗ %s
 
-			    🏷️ Metadata mapping:
-			       %s
+			Do you want to convert it to the new format? [Y/n]:\s
 			""";
 
 	// Application Logo
@@ -122,6 +202,45 @@ public class MessageManager {
 			       Name: %s
 			       Version: %s
 			       Address: %s
+			""";
+
+	private static final String CONFIG_ERROR_MESSAGE = """
+			❗ %s
+
+			%s
+			👉 Please review and edit the configuration file before running PhatJellyfin again.
+			   Configuration file: %s
+
+			PhatJellyfin will now exit.
+			""";
+
+	// Configuration summary template. Uses LegacyConfig and METADATA_MAPPING_TEMPLATE
+	private static final String CONFIG_MESSAGE = """
+			📜 Runtime configuration:
+
+			    🖥️ Jellyfin configuration:
+			       Server profile: %s
+			       Server URL: %s
+			       API Key: %s
+
+			    🏷️ Metadata mapping:
+			       %s
+			""";
+
+	private static final String COMMAND_ADD_SERVER_WARNING = """
+			❗ Server profile '%s' already exists.
+			   Use --replace to overwrite its configuration.
+
+			PhatJellyfin will now exit.
+			""";
+
+	private static final String COMMAND_ADD_SERVER_SUMMARY = """
+			  📡 Server profile %s:
+			     Name:    %s
+			     URL:     %s
+			     API key: %s
+
+			PhatJellyfin will now exit.
 			""";
 
 	private static final String SCAN_SUCCESS_SUMMARY = """
@@ -170,29 +289,51 @@ public class MessageManager {
 		return LOGO.formatted(line);
 	}
 
-	@SneakyThrows
-	public String configMsg() {
-		Config config = configManager.current();
+	public String infoMessage(boolean showApiKey) {
+		FullConfig config = configManager.current();
 
+		String metadata = metadataMessage(4).stripTrailing();
+
+		String profiles = configManager.getProfiles().stream().map(s -> {
+			JellyfinServerData profile = configManager.getProfile(s);
+			return MessageManager.SERVER_PROFILE.formatted(s, profile.url(),
+					showApiKey ? profile.apiKey() : profile.apiKeyStr());
+		}).collect(Collectors.joining(System.lineSeparator()));
+
+		return MessageManager.LIST_MESSAGE.formatted(config.getDefaultServer(), profiles.stripTrailing(), metadata);
+	}
+
+	public String configMsg() {
+		FullConfig config = configManager.current();
+
+		String metadata = metadataMessage(7);
+
+		String apiKey = StringUtils.isBlank(config.getServerData().apiKey()) ? API_KEY_NOT_CONFIGURED
+				: config.getServerData().apiKey().replaceAll(API_KEY_REGEX, API_KEY_REPLACEMENT);
+
+		return CONFIG_MESSAGE.formatted(config.getServerProfile(), config.getServerData().url(), apiKey, metadata);
+	}
+
+	public String metadataMessage(int spaces) {
 		// Build metadata section
 		StringBuilder stringBuilder = new StringBuilder();
-		config.getMetadata()
+		configManager.current()
+			.getMetadata()
 			.entrySet()
 			.stream()
 			.map(entry -> METADATA_MAPPING_TEMPLATE.formatted(
 					StringUtils.isBlank(entry.getValue()) ? "" : entry.getValue(), entry.getKey().getDisplayName()))
 			.sorted()
-			.forEach(s -> stringBuilder.append(s).append("\n").append(spaces(7)));
-		String metadata = stringBuilder.toString();
-
-		String apiKey = config.getServerData().apiKey() == null ? API_KEY_NOT_CONFIGURED
-				: config.getServerData().apiKey().replaceAll(API_KEY_REGEX, API_KEY_REPLACEMENT);
-
-		return CONFIG_MESSAGE.formatted(config.getServerData().url(), apiKey, metadata);
+			.forEach(s -> stringBuilder.append(s).append("\n").append(spaces(spaces)));
+		return stringBuilder.toString();
 	}
 
 	public String configError(String error, String configFilePath) {
 		return CONFIG_ERROR_MESSAGE.formatted(error, configMsg(), configFilePath);
+	}
+
+	public String legacyConfig(String msg) {
+		return LEGACY_CONFIG_MESSAGE.formatted(msg);
 	}
 
 	public String serverInfoMsg(String name, String version, String address) {
@@ -236,6 +377,15 @@ public class MessageManager {
 		}
 
 		return s.toString();
+	}
+
+	public String getCommandAddServerSummary() {
+		return StringUtils.join(COMMAND_FINISHED, System.lineSeparator(), System.lineSeparator(),
+				COMMAND_ADD_SERVER_SUMMARY);
+	}
+
+	public String getCommandAddServerWarning() {
+		return StringUtils.join(System.lineSeparator(), COMMAND_ADD_SERVER_WARNING);
 	}
 
 	private String sOrBlank(int value) {
