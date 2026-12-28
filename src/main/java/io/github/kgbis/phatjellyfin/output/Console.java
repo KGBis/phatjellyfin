@@ -23,6 +23,9 @@ import com.sun.jna.Platform;
 import jakarta.annotation.Nonnull;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.time.StopWatch;
 
 import java.io.BufferedReader;
@@ -33,6 +36,7 @@ import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 
 import static io.github.kgbis.phatjellyfin.output.MessageManager.INCORRECT_ANSWER;
+import static io.github.kgbis.phatjellyfin.output.MessageManager.INCORRECT_ANSWER_SPACES;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.PROCESS_FINISHED;
 
 @Singleton
@@ -48,6 +52,7 @@ public class Console {
 
 	private final BufferedReader in;
 
+	@Getter
 	private final PrintWriter out;
 
 	@SuppressWarnings("java:S106")
@@ -79,25 +84,49 @@ public class Console {
 		out.flush();
 	}
 
+	public void println() {
+		out.println("");
+	}
+
 	public void println(String message) {
 		out.println(message);
 	}
 
-	public void printAndStopWatch(String message, StopWatch stopWatch) {
-		out.println(message);
-		println(stopWatch);
+	public void println(String message, Object... params) {
+		out.println(message.formatted(params));
 	}
 
-	public void println(StopWatch stopWatch) {
+	public void printEndOfProcess(StopWatch stopWatch) {
 		stopWatch.stop();
 		out.println(PROCESS_FINISHED.formatted(stopWatch.formatTime()));
 		out.flush();
 	}
 
-	public void printErrorAndStopWatch(@Nonnull String message, @Nonnull StopWatch stopWatch) {
-		out.println(RED + "ERROR: " + message + RESET);
+	public void printlnError(@Nonnull String message) {
+		printError(message);
 		out.println();
-		println(stopWatch);
+	}
+
+	public void printError(@Nonnull String message) {
+		out.println(RED + "ERROR: " + message + RESET);
+	}
+
+	public String askWithDefault(String message, String defaultValue) {
+		while (true) {
+			print(message);
+			String answer = readLine();
+
+			if (StringUtils.isBlank(answer)) {
+				return defaultValue;
+			}
+
+			if (Strings.CI.contains(answer, " ")) {
+				println(INCORRECT_ANSWER_SPACES);
+			}
+			else {
+				return answer;
+			}
+		}
 	}
 
 	/**

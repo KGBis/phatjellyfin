@@ -19,16 +19,16 @@
  */
 package io.github.kgbis.phatjellyfin.client;
 
-import io.github.kgbis.phatjellyfin.config.Config;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
+import io.github.kgbis.phatjellyfin.config.FullConfig;
 import io.github.kgbis.phatjellyfin.config.JellyfinServerData;
+import io.github.kgbis.phatjellyfin.config.LegacyConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
 
@@ -45,28 +45,28 @@ class JellyfinClientTest {
 	private JellyfinClient underTest;
 
 	@Test
-	void when_UrlIsMissing_then_throwsIllegalArgumentException() throws IOException {
-		Config config = Config.builder()
+	void when_UrlIsMissing_then_throwsIllegalArgumentException() {
+		LegacyConfig legacyConfig = LegacyConfig.builder()
 			.rootFolders(Set.of(Path.of("anypath")))
 			.recursive(true)
 			.apply(true)
 			.serverData(new JellyfinServerData("", "anyAPIkey"))
 			.defaults(false)
 			.build();
-		when(configManager.current()).thenReturn(config);
+		when(configManager.current()).thenReturn(FullConfig.from(legacyConfig, "default"));
 		assertThrows(IllegalArgumentException.class, () -> underTest.getServerPublicInfo());
 	}
 
 	@Test
-	void when_APIKeyIsMissing_then_throwsIllegalArgumentException() throws IOException {
-		Config config = Config.builder()
+	void when_APIKeyIsMissing_then_throwsIllegalArgumentException() {
+		LegacyConfig legacyConfig = LegacyConfig.builder()
 			.rootFolders(Set.of(Path.of("anypath")))
 			.recursive(true)
 			.apply(true)
 			.serverData(new JellyfinServerData("http://localhost:8096", null))
 			.defaults(false)
 			.build();
-		when(configManager.current()).thenReturn(config);
+		when(configManager.current()).thenReturn(FullConfig.from(legacyConfig, "default"));
 		assertThrows(IllegalArgumentException.class, () -> underTest.getServerPublicInfo());
 	}
 

@@ -63,4 +63,11 @@ public class Application {
 		return version;
 	}
 
+	public static class ApplicationException extends RuntimeException {
+
+        public ApplicationException(String message) {
+            super(message);
+        }
+    }
+
 }

@@ -20,13 +20,24 @@
 package io.github.kgbis.phatjellyfin.arguments;
 
 import ch.qos.logback.classic.Level;
-import com.beust.jcommander.IStringConverter;
+import org.apache.commons.lang3.StringUtils;
+import picocli.CommandLine.ITypeConverter;
+import picocli.CommandLine.TypeConversionException;
 
-public class LogLevelConverter implements IStringConverter<Level> {
+import java.util.Set;
+
+public class LogLevelConverter implements ITypeConverter<Level> {
+
+	private static final Set<String> VALID_LEVELS = Set.of("OFF", "TRACE", "DEBUG", "INFO", "WARN", "ERROR");
 
 	@Override
 	public Level convert(String value) {
-		return Level.valueOf(value);
+		if (!VALID_LEVELS.contains(StringUtils.upperCase(value))) {
+			throw new TypeConversionException(
+					"Invalid value '%s'. Level must be one of: %s".formatted(value, VALID_LEVELS));
+		}
+		// Como ya validamos contra el Set, sabemos que toLevel devolverá el nivel exacto
+		return Level.toLevel(value.toUpperCase());
 	}
 
 }

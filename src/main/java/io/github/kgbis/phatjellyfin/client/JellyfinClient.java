@@ -20,13 +20,13 @@
 package io.github.kgbis.phatjellyfin.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.kgbis.phatjellyfin.action.importer.model.OperationResult;
 import io.github.kgbis.phatjellyfin.client.model.Items;
 import io.github.kgbis.phatjellyfin.client.model.Library;
 import io.github.kgbis.phatjellyfin.client.model.SystemInfo;
 import io.github.kgbis.phatjellyfin.client.model.SystemInfoStorage;
 import io.github.kgbis.phatjellyfin.client.model.UpdateItem;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
-import io.github.kgbis.phatjellyfin.importer.model.OperationResult;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -162,11 +162,9 @@ public class JellyfinClient {
 	 * @param queryParams map of query parameters
 	 * @param pathVars Path variables
 	 * @return an {@linkplain HttpRequest.Builder}
-	 * @throws IOException on configuration I/O error
 	 */
-	private HttpRequest.Builder request(String endpoint, Map<String, String> queryParams, Map<String, String> pathVars)
-			throws IOException {
-
+	private HttpRequest.Builder request(String endpoint, Map<String, String> queryParams,
+			Map<String, String> pathVars) {
 		if (!configured) {
 			ensureConfigured();
 		}
@@ -188,9 +186,18 @@ public class JellyfinClient {
 		return builder;
 	}
 
-	private void ensureConfigured() throws IOException {
-		String url = configManager.current().getServerData().url();
-		String apiKey = configManager.current().getServerData().apiKey();
+	private void ensureConfigured() {
+		String url;
+		String apiKey;
+
+		if (configManager.isLegacyConfig()) {
+			url = configManager.getLegacyConfig().getServerData().url();
+			apiKey = configManager.getLegacyConfig().getServerData().apiKey();
+		}
+		else {
+			url = configManager.current().getServerData().url();
+			apiKey = configManager.current().getServerData().apiKey();
+		}
 
 		if (StringUtils.isBlank(url)) {
 			throw new IllegalArgumentException(BLANK_OR_NULL_VALUE.formatted("URL"));

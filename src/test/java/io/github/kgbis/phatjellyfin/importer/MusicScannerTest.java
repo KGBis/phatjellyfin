@@ -19,10 +19,13 @@
  */
 package io.github.kgbis.phatjellyfin.importer;
 
-import io.github.kgbis.phatjellyfin.config.Config;
+import io.github.kgbis.phatjellyfin.action.importer.ArtistHelper;
+import io.github.kgbis.phatjellyfin.action.importer.MusicFileReader;
+import io.github.kgbis.phatjellyfin.action.importer.MusicScanner;
+import io.github.kgbis.phatjellyfin.action.importer.model.OperationResult;
+import io.github.kgbis.phatjellyfin.action.importer.model.ScanResult;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
-import io.github.kgbis.phatjellyfin.importer.model.OperationResult;
-import io.github.kgbis.phatjellyfin.importer.model.ScanResult;
+import io.github.kgbis.phatjellyfin.config.FullConfig;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
 import org.junit.jupiter.api.Test;
@@ -44,7 +47,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import static io.github.kgbis.phatjellyfin.config.Configuration.dummyConfig;
+import static io.github.kgbis.phatjellyfin.config.Configuration.createDefaultConfig;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -82,8 +85,8 @@ class MusicScannerTest {
 	private MusicScanner underTest;
 
 	@Test
-	void when_FolderToScanIsBroken_then_scanResultIsFailure() throws IOException {
-		Config config = dummyConfig().toBuilder()
+	void when_FolderToScanIsBroken_then_scanResultIsFailure() {
+		FullConfig config = createDefaultConfig().toBuilder()
 			.rootFolders(Set.of(tempDir.resolve("broken_path")))
 			.recursive(true)
 			.apply(true)
@@ -107,7 +110,7 @@ class MusicScannerTest {
 
 		copyFilesToTemp(sourceFolder, artistFolder);
 
-		Config config = dummyConfig().toBuilder()
+		FullConfig config = createDefaultConfig().toBuilder()
 			.rootFolders(Set.of(artistFolder))
 			.recursive(recursive)
 			.apply(true)

@@ -19,7 +19,11 @@
  */
 package io.github.kgbis.phatjellyfin.config;
 
+import lombok.Builder;
+import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
+
+import java.util.regex.Pattern;
 
 import static io.github.kgbis.phatjellyfin.output.MessageManager.API_KEY_NOT_CONFIGURED;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.API_KEY_REGEX;
@@ -31,11 +35,26 @@ import static io.github.kgbis.phatjellyfin.output.MessageManager.API_KEY_REPLACE
  * @param url Server URL
  * @param apiKey API key used to "talk" with server
  */
+@Builder
 public record JellyfinServerData(String url, String apiKey) {
+
+	private static final Pattern API_KEY_PATTERN = Pattern.compile("(?i)^[0-9a-f]{32}$");
+
+	public static boolean isValidApiKey(String apiKey) {
+		return apiKey != null && API_KEY_PATTERN.matcher(apiKey).matches();
+	}
+
 	@Override
 	public @NonNull String toString() {
-		String apiKey = apiKey() == null ? API_KEY_NOT_CONFIGURED
+		return String.format("JellyfinServerData[url=%s, apiKey=%s]", url, getApiKey());
+	}
+
+	public String apiKeyStr() {
+		return getApiKey();
+	}
+
+	private String getApiKey() {
+		return StringUtils.isBlank(apiKey()) ? API_KEY_NOT_CONFIGURED
 				: apiKey().replaceAll(API_KEY_REGEX, API_KEY_REPLACEMENT);
-		return String.format("JellyfinServerData[url=%s, apiKey=%s]", url, apiKey);
 	}
 }
