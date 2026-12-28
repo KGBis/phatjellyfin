@@ -26,9 +26,9 @@ public interface ConfigStorage {
 
 	boolean exists();
 
-	Config read() throws IOException;
+	<T> T read(Class<T> clazz) throws IOException;
 
-	void write(Config config);
+	<T> void write(T config);
 
 	Path getConfigFile();
 

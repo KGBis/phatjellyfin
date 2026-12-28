@@ -50,12 +50,12 @@ public class ConfigStorageImpl implements ConfigStorage {
 	}
 
 	@Override
-	public Config read() throws IOException {
-		return mapper.readValue(configFile.toFile(), Config.class);
+	public <T> T read(Class<T> clazz) throws IOException {
+		return mapper.readValue(configFile.toFile(), clazz);
 	}
 
 	@Override
-	public void write(Config config) {
+	public <T> void write(T config) {
 		try {
 			mapper.writerWithDefaultPrettyPrinter().writeValue(configFile.toFile(), config);
 		}

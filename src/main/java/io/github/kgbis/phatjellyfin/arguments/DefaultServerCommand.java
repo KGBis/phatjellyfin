@@ -1,0 +1,56 @@
+/*
+ * PhatJellyfin
+ * Copyright (C) 2026 Enrique García (https://github.com/KGBis)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package io.github.kgbis.phatjellyfin.arguments;
+
+import io.github.kgbis.phatjellyfin.action.DefaultServerCommandExecutor;
+import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
+import jakarta.inject.Inject;
+import picocli.CommandLine;
+
+import java.util.concurrent.Callable;
+
+@CommandLine.Command(name = "default-server", aliases = "default", mixinStandardHelpOptions = true,
+		header = "Set a profile as the default in the configuration.", synopsisHeading = "%nUsage: ", description = "")
+public class DefaultServerCommand implements Callable<Integer> {
+
+	private final DefaultServerCommandExecutor defaultServerCommandExecutor;
+
+	@CommandLine.ArgGroup(multiplicity = "1")
+	ServerNameArguments serverName;
+
+	@CommandLine.Spec
+	private CommandLine.Model.CommandSpec spec;
+
+	@Inject
+	public DefaultServerCommand(DefaultServerCommandExecutor defaultServerCommandExecutor) {
+		this.defaultServerCommandExecutor = defaultServerCommandExecutor;
+	}
+
+	@Override
+	public Integer call() {
+		CliArguments arguments = CliArguments.builder()
+			.command(spec.commandLine().getCommandName())
+			.name(serverName.getName())
+			.build();
+
+		return defaultServerCommandExecutor.execute(arguments);
+	}
+
+}

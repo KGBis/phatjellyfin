@@ -19,10 +19,12 @@
  */
 package io.github.kgbis.phatjellyfin.importer;
 
+import io.github.kgbis.phatjellyfin.action.importer.ArtistHelper;
+import io.github.kgbis.phatjellyfin.action.importer.LevenshteinDistanceMatcherImpl;
 import io.github.kgbis.phatjellyfin.client.model.Artist;
 import io.github.kgbis.phatjellyfin.client.model.Item;
-import io.github.kgbis.phatjellyfin.importer.model.JellyfinMetadata;
-import io.github.kgbis.phatjellyfin.importer.model.ScannedFile;
+import io.github.kgbis.phatjellyfin.action.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.action.importer.model.ScannedFile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

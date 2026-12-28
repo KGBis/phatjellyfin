@@ -20,10 +20,10 @@
 package io.github.kgbis.phatjellyfin.ioc;
 
 import com.google.inject.AbstractModule;
+import io.github.kgbis.phatjellyfin.action.importer.LevenshteinDistanceMatcherImpl;
+import io.github.kgbis.phatjellyfin.action.importer.Matcher;
 import io.github.kgbis.phatjellyfin.config.ConfigStorage;
 import io.github.kgbis.phatjellyfin.config.ConfigStorageImpl;
-import io.github.kgbis.phatjellyfin.importer.LevenshteinDistanceMatcherImpl;
-import io.github.kgbis.phatjellyfin.importer.Matcher;
 import jakarta.inject.Singleton;
 
 public class PhatJellyfinModule extends AbstractModule {
