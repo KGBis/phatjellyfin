@@ -179,8 +179,7 @@ public class MessageManager {
 	static final String LEGACY_CONFIG_MESSAGE = """
 			❗ %s
 
-			Do you want to convert it to the new format? [Y/n]:\s
-			""";
+			Do you want to convert it to the new format? [Y/n]:\s""";
 
 	// Application Logo
 	static final String LOGO = """
