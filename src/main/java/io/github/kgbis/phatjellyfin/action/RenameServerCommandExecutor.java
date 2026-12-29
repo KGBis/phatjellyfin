@@ -20,6 +20,7 @@
 package io.github.kgbis.phatjellyfin.action;
 
 import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
+import io.github.kgbis.phatjellyfin.client.JellyfinClient;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
@@ -30,26 +31,9 @@ import jakarta.inject.Singleton;
 public class RenameServerCommandExecutor extends AbstractCommandExecutor {
 
 	@Inject
-	public RenameServerCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager) {
-		super(configManager, console, messageManager);
-	}
-
-	@Override
-	protected int executeCommand(CliArguments arguments) {
-		String profile = arguments.name();
-		String targetProfile = arguments.newName();
-		boolean apply = arguments.apply();
-
-		CommandStatus cmdStatus = rename(profile, targetProfile, apply);
-		int status = cmdStatus.getStatus();
-		switch (cmdStatus) {
-			case EXECUTED -> showSuccessSummary();
-			case CANCELLED -> showCommandCancelled();
-			case NOT_FOUND -> showNotFoundMessage(profile);
-			case ALREADY_EXISTS -> showAlreadyExistsMessage(targetProfile);
-		}
-
-		return status;
+	public RenameServerCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager,
+			JellyfinClient jellyfinClient) {
+		super(configManager, console, messageManager, jellyfinClient);
 	}
 
 	CommandStatus rename(String source, String target, boolean apply) {
@@ -70,6 +54,25 @@ public class RenameServerCommandExecutor extends AbstractCommandExecutor {
 
 		configManager.renameProfile(source, target);
 		return CommandStatus.EXECUTED;
+	}
+
+	@Override
+	protected int executeCommand(CliArguments arguments) {
+		String profile = arguments.name();
+		String targetProfile = arguments.newName();
+		boolean apply = arguments.apply();
+
+		CommandStatus cmdStatus = rename(profile, targetProfile, apply);
+		int status = cmdStatus.getStatus();
+		switch (cmdStatus) {
+			case EXECUTED -> showSuccessSummary();
+			case CANCELLED -> showCommandCancelled();
+			case NOT_FOUND -> showNotFoundMessage(profile);
+			case ALREADY_EXISTS -> showAlreadyExistsMessage(targetProfile);
+			default -> throw new IllegalStateException("Unexpected value: " + cmdStatus);
+		}
+
+		return status;
 	}
 
 }

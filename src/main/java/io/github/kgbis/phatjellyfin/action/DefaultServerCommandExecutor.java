@@ -20,6 +20,7 @@
 package io.github.kgbis.phatjellyfin.action;
 
 import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
+import io.github.kgbis.phatjellyfin.client.JellyfinClient;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
@@ -30,9 +31,18 @@ import jakarta.inject.Singleton;
 public class DefaultServerCommandExecutor extends AbstractCommandExecutor {
 
 	@Inject
-	protected DefaultServerCommandExecutor(ConfigManager configManager, Console console,
-			MessageManager messageManager) {
-		super(configManager, console, messageManager);
+	protected DefaultServerCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager,
+			JellyfinClient jellyfinClient) {
+		super(configManager, console, messageManager, jellyfinClient);
+	}
+
+	CommandStatus setDefaultProfile(String profile) {
+		if (!configManager.profileExists(profile)) {
+			return CommandStatus.NOT_FOUND;
+		}
+
+		configManager.setDefaultProfile(profile);
+		return CommandStatus.EXECUTED;
 	}
 
 	@Override
@@ -47,15 +57,6 @@ public class DefaultServerCommandExecutor extends AbstractCommandExecutor {
 			default -> throw new IllegalStateException("Unexpected value: " + commandStatus);
 		}
 		return status;
-	}
-
-	CommandStatus setDefaultProfile(String profile) {
-		if (!configManager.profileExists(profile)) {
-			return CommandStatus.NOT_FOUND;
-		}
-
-		configManager.setDefaultProfile(profile);
-		return CommandStatus.EXECUTED;
 	}
 
 }

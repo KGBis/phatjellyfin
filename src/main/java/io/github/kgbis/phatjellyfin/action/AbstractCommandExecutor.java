@@ -25,6 +25,9 @@ import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import io.github.kgbis.phatjellyfin.Application;
 import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
 import io.github.kgbis.phatjellyfin.action.importer.model.JellyfinMetadata;
+import io.github.kgbis.phatjellyfin.client.JellyfinClient;
+import io.github.kgbis.phatjellyfin.client.model.SystemInfo;
+import io.github.kgbis.phatjellyfin.config.ConfigException;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
@@ -32,11 +35,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static io.github.kgbis.phatjellyfin.config.ConfigManager.BAK;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_INVALIDFORMAT_CONFIG;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_READ_CONFIG;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_UNKNOWNPROPERTY_CONFIG;
@@ -50,10 +55,20 @@ public abstract class AbstractCommandExecutor implements CommandExecutor {
 
 	protected final MessageManager messageManager;
 
-	protected AbstractCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager) {
+	protected final JellyfinClient jellyfinClient;
+
+	protected AbstractCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager,
+			JellyfinClient jellyfinClient) {
 		this.configManager = configManager;
 		this.console = console;
 		this.messageManager = messageManager;
+		this.jellyfinClient = jellyfinClient;
+	}
+
+	public static void handleInterruptedException(Exception e) {
+		if (e instanceof InterruptedException) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 	/**
@@ -67,18 +82,17 @@ public abstract class AbstractCommandExecutor implements CommandExecutor {
 		configManager.storeArguments(arguments);
 		console.println(messageManager.logo());
 
+		// Check if old format configuration and migrate if needed
+		if (configManager.checkLegacyConfig()) {
+			return manageLegacyConfig().getStatus();
+		}
+
 		// Check if a command is provided
 		if (StringUtils.isNotBlank(arguments.command())) {
 			console.println(MessageManager.COMMAND_RUNNING, arguments.command());
 		}
 
 		return executeCommand(arguments);
-	}
-
-	public static void handleInterruptedException(Exception e) {
-		if (e instanceof InterruptedException) {
-			Thread.currentThread().interrupt();
-		}
 	}
 
 	protected abstract int executeCommand(CliArguments arguments);
@@ -153,6 +167,39 @@ public abstract class AbstractCommandExecutor implements CommandExecutor {
 			}
 			default -> ERROR_READ_CONFIG.formatted(file);
 		};
+	}
+
+	@SuppressWarnings("java:S2142")
+	private CommandStatus manageLegacyConfig() {
+		String msg = messageManager.legacyConfig(ConfigException.LEGACY_CONFIG);
+		boolean update = console.confirm(msg);
+		if (update) {
+			String servername = "default";
+			try {
+				SystemInfo systemInfo = jellyfinClient.getServerPublicInfo();
+				servername = systemInfo.serverName();
+			}
+			catch (IllegalArgumentException | IOException | InterruptedException exception) {
+				log.warn("Trying to get server name. Error: {}", exception.getMessage());
+				AbstractCommandExecutor.handleInterruptedException(exception);
+			}
+
+			String value = console.askWithDefault(MessageManager.MIGRATE_LEGACY_CONFIG.formatted(servername),
+					servername);
+			log.info(value);
+			boolean success = configManager.migrateConfig(value);
+			String file = configManager.getConfigFile().toString();
+			String logFile = configManager.getLogFile().toString();
+			console.println();
+			console.println(success ? MessageManager.MIGRATION_COMPLETED.formatted(file, file + BAK)
+					: MessageManager.MIGRATION_ERROR.formatted(logFile));
+			return success ? CommandStatus.EXECUTED : CommandStatus.ERROR;
+		}
+		else {
+			console.println();
+			console.println(MessageManager.MIGRATION_SKIPPED);
+			return CommandStatus.CANCELLED;
+		}
 	}
 
 }

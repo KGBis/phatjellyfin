@@ -19,7 +19,6 @@
  */
 package io.github.kgbis.phatjellyfin.action;
 
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import io.github.kgbis.phatjellyfin.action.importer.Importer;
 import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
 import io.github.kgbis.phatjellyfin.action.importer.model.OperationResult;
@@ -37,8 +36,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 
-import static io.github.kgbis.phatjellyfin.config.ConfigManager.BAK;
 import static io.github.kgbis.phatjellyfin.output.MessageManager.ERROR_SERVER_UNREACHABLE;
 
 @Slf4j
@@ -47,16 +46,13 @@ public class RootCommandExecutor extends AbstractCommandExecutor {
 
 	private final Importer importer;
 
-	private final JellyfinClient jellyfinClient;
-
 	private SystemInfo systemInfo;
 
 	@Inject
 	public RootCommandExecutor(ConfigManager configManager, Console console, Importer importer,
 			JellyfinClient jellyfinClient, MessageManager messageManager) {
-		super(configManager, console, messageManager);
+		super(configManager, console, messageManager, jellyfinClient);
 		this.importer = importer;
-		this.jellyfinClient = jellyfinClient;
 	}
 
 	@Override
@@ -80,10 +76,11 @@ public class RootCommandExecutor extends AbstractCommandExecutor {
 		}
 		catch (ConfigException e) {
 			log.warn(e.getMessage());
-			switch (e.getConfigStatus()) {
-				case ConfigStatus.LEGACY -> manageLegacyConfig(e);
-				case ConfigStatus.PROFILE_ERROR -> showMessageAndExit(e);
-				default -> showConfigAndExit(e);
+			if (Objects.requireNonNull(e.getConfigStatus()) == ConfigStatus.PROFILE_ERROR) {
+				showMessageAndExit(e);
+			}
+			else {
+				showConfigAndExit(e);
 			}
 			status = -1;
 		}
@@ -93,7 +90,6 @@ public class RootCommandExecutor extends AbstractCommandExecutor {
 	}
 
 	private void checkCompleteConfiguration() {
-		configManager.checkLegacyConfig();
 		configManager.checkMetadataConfiguration();
 	}
 
@@ -130,39 +126,6 @@ public class RootCommandExecutor extends AbstractCommandExecutor {
 			AbstractCommandExecutor.handleInterruptedException(e);
 			abort(ERROR_SERVER_UNREACHABLE.formatted(e.getMessage()));
 		}
-	}
-
-	private void manageLegacyConfig(ConfigException e) {
-		String msg = messageManager.legacyConfig(e.getMessage());
-		boolean update = console.confirm(msg);
-		if (update) {
-			String servername = "default";
-			try {
-				systemInfo = jellyfinClient.getServerPublicInfo();
-				servername = systemInfo.serverName();
-			}
-			catch (IllegalArgumentException | IOException | InterruptedException exception) {
-				log.warn("Trying to get server name. Error: {}", exception.getMessage());
-				AbstractCommandExecutor.handleInterruptedException(e);
-				if (exception instanceof InvalidFormatException) {
-					Thread.currentThread().interrupt();
-				}
-			}
-			String value = console.askWithDefault(MessageManager.MIGRATE_LEGACY_CONFIG.formatted(servername),
-					servername);
-			log.info(value);
-			boolean success = configManager.migrateConfig(value);
-			String file = configManager.getConfigFile().toString();
-			String logFile = configManager.getLogFile().toString();
-			console.println();
-			console.println(success ? MessageManager.MIGRATION_COMPLETED.formatted(file, file + BAK)
-					: MessageManager.MIGRATION_ERROR.formatted(logFile));
-		}
-		else {
-			console.println();
-			console.println(MessageManager.MIGRATION_SKIPPED);
-		}
-
 	}
 
 	private void showMessageAndExit(ConfigException e) {

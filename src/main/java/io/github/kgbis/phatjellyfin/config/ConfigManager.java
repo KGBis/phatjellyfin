@@ -97,22 +97,21 @@ public class ConfigManager {
 	/**
 	 * Checks if old simple configuration format exists. If found throws an exception
 	 */
-	public synchronized void checkLegacyConfig() {
+	public synchronized boolean checkLegacyConfig() {
 		try {
 			legacyConfig = loadConfig(LegacyConfig.class);
 		}
 		catch (ConfigException e) {
 			boolean isError = e.getConfigStatus().equals(ConfigStatus.READ);
 			if (isError && Strings.CI.contains(e.getMessage(), "legacy")) {
-				return;
+				return false;
 			}
 			else {
 				throw e;
 			}
 		}
-		if (legacyConfig != null) {
-			throw new ConfigException(ConfigStatus.LEGACY, ConfigException.LEGACY_CONFIG);
-		}
+
+		return legacyConfig != null;
 	}
 
 	/**
@@ -231,7 +230,7 @@ public class ConfigManager {
 		current().getServers().put(target, jellyfinServerData);
 
 		// if defaultServer is the same, change it also
-		if(current().getDefaultServer().equals(source)) {
+		if (current().getDefaultServer().equals(source)) {
 			currentConfig = current().toBuilder().defaultServer(target).build();
 		}
 		configStorage.write(currentConfig);
