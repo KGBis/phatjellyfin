@@ -19,7 +19,6 @@
  */
 package io.github.kgbis.phatjellyfin.config;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.kgbis.phatjellyfin.PhatJellyfin;
 import jakarta.inject.Singleton;
@@ -43,7 +42,6 @@ public class ConfigStorageImpl implements ConfigStorage {
 
 	public ConfigStorageImpl() {
 		this.configFile = locateConfigFile();
-		mapper.enable(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES);
 	}
 
 	@Override
