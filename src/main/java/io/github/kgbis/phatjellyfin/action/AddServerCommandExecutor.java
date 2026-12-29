@@ -20,6 +20,7 @@
 package io.github.kgbis.phatjellyfin.action;
 
 import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
+import io.github.kgbis.phatjellyfin.client.JellyfinClient;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
 import io.github.kgbis.phatjellyfin.config.JellyfinServerData;
 import io.github.kgbis.phatjellyfin.output.Console;
@@ -36,8 +37,9 @@ import java.net.URL;
 public class AddServerCommandExecutor extends AbstractCommandExecutor {
 
 	@Inject
-	public AddServerCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager) {
-		super(configManager, console, messageManager);
+	public AddServerCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager,
+			JellyfinClient jellyfinClient) {
+		super(configManager, console, messageManager, jellyfinClient);
 	}
 
 	@Override
@@ -105,11 +107,11 @@ public class AddServerCommandExecutor extends AbstractCommandExecutor {
 			abort(msg);
 		}
 
-		if(!Strings.CI.startsWithAny(url, "http://", "https://")) {
+		if (!Strings.CI.startsWithAny(url, "http://", "https://")) {
 			abort(MessageManager.URL_NON_HTTP);
 		}
 
-		if ( StringUtils.isNotBlank(apiKey) && !JellyfinServerData.isValidApiKey(apiKey)) {
+		if (StringUtils.isNotBlank(apiKey) && !JellyfinServerData.isValidApiKey(apiKey)) {
 			abort(MessageManager.API_KEY_INVALID);
 		}
 	}

@@ -23,7 +23,7 @@ import lombok.Getter;
 
 public enum CommandStatus {
 
-    EXECUTED(0), CANCELLED(0), NOT_FOUND(1), ALREADY_EXISTS(2);
+    ERROR(-1), EXECUTED(0), CANCELLED(0), NOT_FOUND(1), ALREADY_EXISTS(2);
 
     @Getter
     private final int status;

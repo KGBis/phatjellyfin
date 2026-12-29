@@ -20,6 +20,7 @@
 package io.github.kgbis.phatjellyfin.action;
 
 import io.github.kgbis.phatjellyfin.action.importer.model.CliArguments;
+import io.github.kgbis.phatjellyfin.client.JellyfinClient;
 import io.github.kgbis.phatjellyfin.config.ConfigManager;
 import io.github.kgbis.phatjellyfin.output.Console;
 import io.github.kgbis.phatjellyfin.output.MessageManager;
@@ -30,8 +31,9 @@ import jakarta.inject.Singleton;
 public class ListServersCommandExecutor extends AbstractCommandExecutor {
 
 	@Inject
-	protected ListServersCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager) {
-		super(configManager, console, messageManager);
+	protected ListServersCommandExecutor(ConfigManager configManager, Console console, MessageManager messageManager,
+			JellyfinClient jellyfinClient) {
+		super(configManager, console, messageManager, jellyfinClient);
 	}
 
 	@Override
